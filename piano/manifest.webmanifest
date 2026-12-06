@@ -1,0 +1,10 @@
+{
+  "name": "Piano Club",
+  "short_name": "Piano Club",
+  "description": "A simple song-learning piano for Mr. Johnson's class.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#071433",
+  "theme_color": "#071433"
+}
