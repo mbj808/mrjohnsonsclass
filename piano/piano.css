@@ -280,7 +280,7 @@ button:focus-visible, input:focus-visible, .song-card:focus-within {
 }
 .callout {
   position: absolute;
-  z-index: 6;
+  z-index: 30;
   left: 18px;
   top: 12px;
   background: linear-gradient(180deg, #ff8cba, #ff4f8f);

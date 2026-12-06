@@ -733,7 +733,7 @@
       var y = hitY - CARD_H - (n.t - songBeat) * PX;
       var center = keyCenter(n.p);
       var x = clamp(center - CARD_W / 2, 6, Math.max(6, lane.clientWidth - CARD_W - 6));
-      card.style.zIndex = String(400 - Math.round(n.t * 4));
+      card.style.zIndex = String(Math.max(1, 12 - Math.round(n.t)));
       card.dataset.x = String(Math.round(x));
       card.dataset.y = String(Math.round(y));
       card.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0)';
@@ -826,7 +826,7 @@
         ink: '#1c1915',
         paper: '#fffaf2',
         width: width,
-        gap: 10
+        gap: 8
       });
       scroller.append(staffSvg);
       paper.append(scroller);
