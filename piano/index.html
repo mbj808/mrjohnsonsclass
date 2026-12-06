@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Piano Club · Mr. Johnson's Class</title>
+<meta name="description" content="Pick a song and play along on the piano. Works offline after the first visit. Made for Mr. Johnson's piano club.">
+<meta name="theme-color" content="#071433">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23071433'/%3E%3Crect x='4' y='8' width='4' height='16' rx='1' fill='white'/%3E%3Crect x='9' y='8' width='4' height='16' rx='1' fill='white'/%3E%3Crect x='14' y='8' width='4' height='16' rx='1' fill='white'/%3E%3Crect x='19' y='8' width='4' height='16' rx='1' fill='white'/%3E%3Crect x='24' y='8' width='4' height='16' rx='1' fill='white'/%3E%3Crect x='7' y='8' width='3' height='9' rx='1' fill='%23141a2e'/%3E%3Crect x='12' y='8' width='3' height='9' rx='1' fill='%23141a2e'/%3E%3Crect x='22' y='8' width='3' height='9' rx='1' fill='%23141a2e'/%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="piano.css">
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <button type="button" id="songs-btn" class="pill blue">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M14.5 5.5 8 12l6.5 6.5 1.4-1.4L10.8 12l5.1-5.1z"/></svg>
+      Songs
+    </button>
+    <h1 id="title">Piano Club</h1>
+    <div id="views" role="radiogroup" aria-label="Note view">
+      <button type="button" class="view" data-view="bubbles" role="radio" aria-checked="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="currentColor"/></svg>
+        Bubbles
+      </button>
+      <button type="button" class="view" data-view="letters" role="radio" aria-checked="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 18 12 4l5 14h-2.2l-1-2.6h-3.6L9.2 18H7zm3.6-4.4h2.8L12 8.2l-1.4 5.4z"/></svg>
+        Letters
+      </button>
+      <button type="button" class="view" data-view="fingers" role="radio" aria-checked="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 3h2.2v8.2H9V3zm3.6 1.2h2.1V12h-2.1V4.2zM8 12.2c0-1 .8-1.8 1.8-1.8h4.4c1 0 1.8.8 1.8 1.8V20a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-7.8z"/></svg>
+        Fingers
+      </button>
+      <button type="button" class="view" data-view="staff" role="radio" aria-checked="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 6h18v1.6H3V6zm0 3.6h18v1.6H3V9.6zm0 3.6h18V15H3v-1.8zm0 3.6h18v1.6H3v-1.6zM8 5.2h1.6v12.2H8V5.2z"/></svg>
+        Staff
+      </button>
+    </div>
+    <div id="stars" aria-live="polite"></div>
+  </header>
+
+  <div id="controls">
+    <label class="speed" for="speed">
+      <span>Speed</span>
+      <input id="speed" type="range" min="50" max="125" step="5" value="75" aria-valuemin="50" aria-valuemax="125">
+      <span id="speed-val">75%</span>
+    </label>
+    <div id="hands" role="radiogroup" aria-label="Which hand">
+      <button type="button" data-hand="L" role="radio" aria-checked="false">Left</button>
+      <button type="button" data-hand="both" role="radio" aria-checked="true">Both</button>
+      <button type="button" data-hand="R" role="radio" aria-checked="false">Right</button>
+    </div>
+    <button type="button" id="wait" class="wait on" aria-pressed="true">
+      <span id="wait-label">Wait Mode: ON</span>
+      <span class="switch" aria-hidden="true"><span class="knob"></span></span>
+    </button>
+    <button type="button" id="listen" class="pill gold" disabled>Listen</button>
+    <button type="button" id="restart" class="pill ghost" disabled>Start over</button>
+    <button type="button" id="midi" class="pill midi">Connect MIDI</button>
+    <span class="spacer"></span>
+    <button type="button" id="print" class="icon" aria-label="Print this song" title="Print this song" disabled>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 3h12v4H6V3zm12 8a2 2 0 0 1 2 2v5h-4v3H8v-3H4v-5a2 2 0 0 1 2-2h12zM8 19h8v-4H8v4z"/></svg>
+    </button>
+    <button type="button" id="full" class="icon" aria-label="Full screen" title="Full screen">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 5h6v2H7v4H5V5zm14 0v6h-2V7h-4V5h6zM5 19v-6h2v4h4v2H5zm14-6v6h-6v-2h4v-4h2z"/></svg>
+    </button>
+    <button type="button" id="help-btn" class="icon" aria-label="How to play" title="How to play">?</button>
+  </div>
+  <div id="progress" aria-hidden="true"><div id="progress-bar"></div></div>
+
+  <div id="stage">
+    <div id="lobby">
+      <div class="lobby-intro">
+        <p class="eyebrow">Mr. Johnson's Class</p>
+        <h2>Pick a song and play</h2>
+        <p class="lead">Wait mode holds each note until you play it. Turn it off to play along with the beat. Connect a keyboard, or use the keys below.</p>
+        <p id="offline-status" class="offline">Saving this page for offline use…</p>
+      </div>
+      <div id="song-grid" class="song-grid"></div>
+    </div>
+    <div id="lane" hidden>
+      <div id="callout" class="callout" hidden></div>
+      <div id="cards"></div>
+      <div id="hitline" aria-hidden="true"></div>
+    </div>
+    <div id="sheet" hidden></div>
+    <div id="done" hidden>
+      <div class="done-card" role="dialog" aria-modal="true" aria-labelledby="done-title">
+        <div id="done-stars" class="done-stars"></div>
+        <h2 id="done-title">Nice playing!</h2>
+        <p id="done-copy"></p>
+        <div class="done-actions">
+          <button type="button" id="again" class="pill gold big">Play again</button>
+          <button type="button" id="another" class="pill blue big">All songs</button>
+        </div>
+      </div>
+    </div>
+    <div id="toast" hidden></div>
+  </div>
+
+  <div id="kb-wrap">
+    <div id="keys" role="group" aria-label="Piano keyboard"></div>
+    <p id="legend">Computer keys: <strong>A S D F G H J K</strong> play C D E F G A B C &nbsp;·&nbsp; <strong>Z X C V B N M</strong> play the low C D E F G A B &nbsp;·&nbsp; black keys sit on W E T Y U</p>
+  </div>
+</div>
+
+<div id="print-root" aria-hidden="true"></div>
+
+<dialog id="help">
+  <div class="help-card">
+    <h2>How to play</h2>
+    <ol>
+      <li>Pick a song. Colored notes fall toward the piano.</li>
+      <li><strong>Wait mode</strong> stops on each note until you play the right key. Turn it off to keep the beat yourself.</li>
+      <li>Choose <strong>Left</strong>, <strong>Right</strong>, or <strong>Both</strong> hands. <strong>Listen</strong> plays the song for you.</li>
+      <li>Bubbles, Letters, Fingers, and Staff are four ways to see the same notes.</li>
+    </ol>
+    <h3>Keyboards</h3>
+    <p>Plug in a USB MIDI keyboard and press <strong>Connect MIDI</strong>. Chrome and Edge can see it. Safari cannot, so the on-screen keys and the computer keyboard still play there. Every plugged-in keyboard is heard, and you can plug one in after the page is open.</p>
+    <p>On the computer keyboard, the <strong>A S D F</strong> row is the white keys starting at middle C. <strong>W E T Y U</strong> are the black keys. The bottom row <strong>Z X C V B N M</strong> is the left-hand C D E F G A B.</p>
+    <p>Finger numbers: <strong>1</strong> is the thumb and <strong>5</strong> is the pinky.</p>
+    <p>Open this page once while online. After that it keeps working with the Wi-Fi off.</p>
+    <button type="button" id="help-close" class="pill gold">Got it</button>
+  </div>
+</dialog>
+
+<div id="unlock" role="status">Tap anywhere to turn on the sound</div>
+<script src="songs.js"></script>
+<script src="piano.js"></script>
+</body>
+</html>
