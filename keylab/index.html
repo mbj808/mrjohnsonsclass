@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KeyLab Synth Lab</title>
+<meta name="description" content="A browser synth for the Arturia KeyLab Essential 49. Twist the hardware knobs and the sound follows.">
+<meta name="theme-color" content="#0b0d11">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="stylesheet" href="keylab.css">
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <div class="brand-lockup">
+      <a class="home" href="../">Mr. Johnson's Class</a>
+      <h1>KeyLab Synth Lab</h1>
+      <p class="tag">Control your sound. Shape your music.</p>
+    </div>
+    <div class="head-actions">
+      <button type="button" id="midi-pill" class="pill wait" aria-live="polite">
+        <span class="dot" aria-hidden="true"></span>
+        <span id="midi-label">Starting MIDI…</span>
+      </button>
+      <button type="button" id="monitor-btn" class="ghost" aria-expanded="false" aria-controls="monitor">MIDI</button>
+      <button type="button" id="reset-btn" class="ghost">Reset</button>
+      <button type="button" id="learn-btn" class="learn" aria-pressed="false">Learn</button>
+      <button type="button" id="help-btn" class="icon" aria-label="How to use KeyLab Synth Lab" title="How to use this page">?</button>
+      <button type="button" id="full-btn" class="icon" aria-label="Full screen" title="Full screen">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M5 5h6v2H7v4H5V5zm14 0v6h-2V7h-4V5h6zM5 19v-6h2v4h4v2H5zm14-6v6h-6v-2h4v-4h2z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div id="learn-banner" hidden></div>
+
+  <main id="stage">
+    <section id="panel" aria-label="Synth"></section>
+    <section id="hw" aria-label="KeyLab Essential 49"></section>
+  </main>
+
+  <section id="monitor" aria-label="MIDI monitor" hidden>
+    <header>
+      <strong>MIDI monitor</strong>
+      <span id="monitor-ports"></span>
+      <button type="button" id="monitor-clear" class="ghost tiny">Clear</button>
+    </header>
+    <div id="monitor-log" role="log" aria-live="polite"></div>
+  </section>
+</div>
+
+<div id="unlock" role="status">Click anywhere to start the sound</div>
+<div id="bubble" hidden></div>
+<div id="help" hidden>
+  <div class="help-card" role="dialog" aria-modal="true" aria-labelledby="help-title">
+    <h2 id="help-title">Play the KeyLab from the browser</h2>
+    <p>Plug the original KeyLab Essential 49 in with USB and open this page in <strong>Chrome, Edge, or Firefox</strong>. Safari does not offer Web MIDI; the on-screen keys and your computer keyboard still work there.</p>
+    <p>Press <strong>Map Select</strong>, then a <strong>User</strong> pad, so the knobs send ordinary MIDI. The Analog Lab map talks to Analog Lab in a private language this page cannot read. <strong>Learn</strong> can grab any knob, fader, pad, or transport button: click Learn, click a control, then move it on the keyboard. Mappings and your sound stay in this browser.</p>
+    <p>Knobs 1–9 shape Wave, Cutoff, Resonance, Filter amount, LFO rate, LFO depth, Glide, Delay, and Reverb. Faders 1–4 are the amp envelope, 5–8 the filter envelope, and 9 is volume. The mod wheel adds vibrato. The pitch wheel bends ±2 semitones. Pads pick the eight presets. Record, Play, Stop, and Loop capture a phrase you can jam over. Rewind and fast-forward change presets.</p>
+    <p>On the computer keyboard, the A row plays notes (W E T Y U O are the black keys). Z and X shift octave. Space is sustain.</p>
+    <button type="button" id="help-close" class="learn">Got it</button>
+  </div>
+</div>
+<script src="keylab.js"></script>
+</body>
+</html>
