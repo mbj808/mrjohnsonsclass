@@ -68,6 +68,7 @@ main #games{display:flex;flex-direction:column;align-items:center;justify-conten
 .orb-btn{display:flex;align-items:center;justify-content:center;width:clamp(220px,78vw,300px);aspect-ratio:1;border-radius:50%;background:#000 url(assets/orb-button.webp) center/cover no-repeat;text-decoration:none;box-shadow:0 0 0 2px rgba(255,200,230,.25),0 0 40px rgba(255,170,220,.25);transition:transform .2s,box-shadow .2s}
 .orb-btn:hover{transform:scale(1.03);box-shadow:0 0 0 2px rgba(255,200,230,.5),0 0 60px rgba(255,170,220,.45)}
 .orb-btn:focus-visible{outline:3px solid var(--lava3);outline-offset:6px}
+.orb-btn[hidden]{display:none!important}
 .orb-title{font-family:'Bungee',Impact,sans-serif;font-size:clamp(1.4rem,5.5vw,1.9rem);line-height:1.15;text-align:center;color:#fff;padding:0 12%;text-shadow:0 2px 4px #000,0 0 12px #000,0 0 24px rgba(0,0,0,.9)}
 .hero-text::before{content:"";position:absolute;inset:-12% -18%;z-index:-1;background:radial-gradient(ellipse at center,rgba(8,4,3,.72),rgba(8,4,3,0) 70%);pointer-events:none}
 #embers{position:fixed;inset:0;pointer-events:none;z-index:1}
@@ -221,6 +222,12 @@ document.write('<div class="bg" aria-hidden="true"><video class="bgvideo" autopl
   <a class="orb-btn" style="background-image:url(assets/music-lab-orb.webp)" href="https://musiclab.chromeexperiments.com" target="_blank" rel="noopener" aria-label="Music Lab: Chrome Music Lab (opens in a new tab)">
    <span class="orb-title" aria-hidden="true">Music Lab</span>
   </a>
+  <a class="orb-btn" style="background-image:url(assets/synth-lab-orb.webp)" href="keylab/" aria-label="Synth Lab: play the KeyLab synth">
+   <span class="orb-title" aria-hidden="true">Synth Lab</span>
+  </a>
+  <a id="piano-game-btn" class="orb-btn" style="background-image:url(assets/piano-game-orb.webp)" href="piano/" hidden aria-label="Piano Game: play the class piano game">
+   <span class="orb-title" aria-hidden="true">Piano Game</span>
+  </a>
   <a class="orb-btn" style="background-image:url(assets/number-line-orb.webp)" href="https://www.mathsisfun.com/numbers/number-line-zoom.html" target="_blank" rel="noopener" aria-label="Number Line Zoom (opens in a new tab)">
    <span class="orb-title" aria-hidden="true">Number Line Zoom</span>
   </a>
@@ -360,6 +367,13 @@ fetch('https://docs.google.com/document/d/'+DOC_ID+'/export?format=html',{cache:
  if(posts.length>3){more.hidden=false;more.onclick=function(e){e.preventDefault();old.hidden=false;more.hidden=true;more.setAttribute('aria-expanded','true')}}
  sec.hidden=false;
 }).catch(function(){});
+})();
+</script>
+<script>
+(function(){
+ var a=document.getElementById('piano-game-btn');
+ if(!a||!window.fetch)return;
+ fetch('piano/',{method:'HEAD',cache:'no-store'}).then(function(r){if(r.ok)a.removeAttribute('hidden')}).catch(function(){});
 })();
 </script>
 </body>
