@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>KeyLab Synth Lab</title>
-<meta name="description" content="A browser synth for the Arturia KeyLab Essential 49. Twist the hardware knobs and the sound follows.">
+<meta name="description" content="A browser synth for the Arturia KeyLab Essential 49, KeyLab Essential 61, and MiniLab 3. Pick a keyboard, then twist the knobs and the sound follows.">
 <meta name="theme-color" content="#0b0d11">
 <link rel="icon" href="../favicon.ico" sizes="any">
 <link rel="stylesheet" href="keylab.css">
@@ -16,6 +16,14 @@
       <a class="home" href="../">Mr. Johnson's Class</a>
       <h1>KeyLab Synth Lab</h1>
       <p class="tag">Control your sound. Shape your music.</p>
+    </div>
+    <div class="model-select">
+      <span class="ms-label" id="keyboard-label">Keyboard</span>
+      <div class="segment" role="radiogroup" aria-labelledby="keyboard-label">
+        <button type="button" role="radio" data-model="kl49" aria-checked="true" title="Arturia KeyLab Essential 49">Essential 49</button>
+        <button type="button" role="radio" data-model="kl61" aria-checked="false" title="Arturia KeyLab Essential 61">Essential 61</button>
+        <button type="button" role="radio" data-model="ml3" aria-checked="false" title="Arturia MiniLab 3">MiniLab 3</button>
+      </div>
     </div>
     <div class="head-actions">
       <button type="button" id="midi-pill" class="pill wait" aria-live="polite">
@@ -53,10 +61,12 @@
 <div id="bubble" hidden></div>
 <div id="help" hidden>
   <div class="help-card" role="dialog" aria-modal="true" aria-labelledby="help-title">
-    <h2 id="help-title">Play the KeyLab from the browser</h2>
-    <p>Plug the original KeyLab Essential 49 in with USB and open this page in <strong>Chrome, Edge, or Firefox</strong>. Safari does not offer Web MIDI; the on-screen keys and your computer keyboard still work there.</p>
-    <p>Press <strong>Map Select</strong>, then a <strong>User</strong> pad, so the knobs send ordinary MIDI. The Analog Lab map talks to Analog Lab in a private language this page cannot read. <strong>Learn</strong> can grab any knob, fader, pad, or transport button: click Learn, click a control, then move it on the keyboard. Mappings and your sound stay in this browser.</p>
-    <p>Knobs 1–9 shape Wave, Cutoff, Resonance, Filter amount, LFO rate, LFO depth, Glide, Delay, and Reverb. Faders 1–4 are the amp envelope, 5–8 the filter envelope, and 9 is volume. The mod wheel adds vibrato. The pitch wheel bends ±2 semitones. Pads pick the eight presets. Record, Play, Stop, and Loop capture a phrase you can jam over. Rewind and fast-forward change presets.</p>
+    <h2 id="help-title">Play a keyboard from the browser</h2>
+    <p>Use <strong>Keyboard</strong> at the top to pick the Essential 49, the Essential 61, or the MiniLab 3. This browser remembers the one you pick. Plug in a KeyLab Essential 61 or a MiniLab 3 and the picture can switch to match the name, unless you have already chosen a keyboard yourself.</p>
+    <p>Connect with USB and open this page in <strong>Chrome, Edge, or Firefox</strong>. Safari does not offer Web MIDI; the on-screen keys and your computer keyboard still work there.</p>
+    <p>On a KeyLab, press <strong>Map Select</strong>, then a <strong>User</strong> pad, so the knobs send ordinary MIDI. The Analog Lab map talks to Analog Lab in a private language this page cannot read. <strong>Learn</strong> can grab any knob, fader, pad, or transport button: click Learn, click a control, then move it on the keyboard. Mappings and your sound stay in this browser.</p>
+    <p>On the KeyLab, knobs 1–9 shape Wave, Cutoff, Resonance, Filter amount, LFO rate, LFO depth, Glide, Delay, and Reverb. Faders 1–4 are the amp envelope, 5–8 the filter envelope, and 9 is volume. The mod wheel adds vibrato. The pitch wheel bends ±2 semitones. Pads pick the eight presets. Record, Play, Stop, and Loop capture a phrase you can jam over. Rewind and fast-forward change presets. The 61 has the same controls and a longer keyboard.</p>
+    <p>On the MiniLab 3, knobs 1–8 move those same first eight sounds. The four faders are attack, decay, sustain, and release. Volume is the Master fader in the panel above. Pads pick the eight presets. <strong>A</strong> and <strong>B</strong> are the two pad banks (Shift and pad 2 switches them too). Hold keeps notes ringing. The strips are pitch and mod. The big knob changes the preset. Shift plus an octave button moves by one semitone. Shift plus pads 4–7 are Loop, Stop, Play, and Record.</p>
     <p>On the computer keyboard, the A row plays notes (W E T Y U O are the black keys). Z and X shift octave. Space is sustain.</p>
     <button type="button" id="help-close" class="learn">Got it</button>
   </div>
