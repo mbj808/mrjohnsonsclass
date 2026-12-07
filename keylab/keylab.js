@@ -1,28 +1,74 @@
 /* KeyLab Synth Lab
-   Browser synth for the original Arturia KeyLab Essential (not mk3).
+   One browser synth, three on-screen controllers. The sound engine,
+   presets, and MIDI path are shared. Only the picture and a few
+   MiniLab-specific CC overrides change with the selector.
 
-   Factory MIDI defaults, from Arturia's KeyLab Essential manual (v1.0.3)
-   and published maps of the factory User template:
-   - Pads: notes C1–G1 (36–43) on channel 10. Manual §2.5.
+   KeyLab Essential 49 and 61 (original, not mk3) use the same factory
+   map. From Arturia's KeyLab Essential manual (v1.0.3) and published
+   maps of the factory User template:
+   - Pads: notes 36–43 on channel 10. Manual §2.5 (Arturia calls 36 "C1").
    - Pitch bend and mod (CC 1) are fixed. Manual §2.2.
-   - Knobs, the usual Arturia encoder bank (the same CCs Ableton
-     instant-mapping guides read off a factory KeyLab Essential):
-     74, 71, 76, 77, 93, 18, 19, 16, and 17 for the ninth knob.
-   - Faders 1–8: 73, 75, 79, 72, 80, 81, 82, 83
-     (documented as the KeyLab Essential factory slider CCs).
-     Fader 9 is the Master fader: GM volume CC 7, plus CC 85.
-   - DAW-map aliases, so Mixer/Device mode still moves something
-     before MIDI Learn: knobs CC 96–104, faders CC 105–113.
+   - Knobs: 74, 71, 76, 77, 93, 18, 19, 16, and 17 for the ninth knob.
+   - Faders 1–8: 73, 75, 79, 72, 80, 81, 82, 83.
+     Fader 9 is Master: GM volume CC 7, plus CC 85.
+   - DAW-map aliases: knobs CC 96–104, faders CC 105–113.
    - Transport is Mackie Control on the DAW port (manual §2.10):
      rewind 91, forward 92, stop 93, play 94, record 95, loop 86.
      HUI button pairs are accepted on that port too.
    The Analog Lab map does not use these CCs. Use a User map, or Learn.
+
+   The 61-key bed starts on the same MIDI note as the 49 (note 36) and
+   adds an octave on top. The manual does not publish a separate lowest
+   note for the 61. Change MODELS.kl61.home if a unit starts elsewhere.
+
+   MiniLab 3 factory messages (manual 1.0.5 and Arturia's
+   "MiniLab 3 General Questions" chart). Arturia mode and User mode
+   publish the same CC numbers:
+   - Knobs 1–8: 74, 71, 76, 77, 93, 18, 19, 16. Manual §5.4.
+     Those are the KeyLab's first eight knob CCs, so they already move
+     Wave, Cutoff, Resonance, Filter Amt, LFO Rate, LFO Depth, Glide, Delay.
+   - Faders: 82, 83, 85, 17 (Arturia names them Bass, Mid, Treble, Master).
+     While MiniLab 3 is selected, ML_FADER_CC sends those to the amp
+     envelope, the same jobs as KeyLab faders 1–4. Edit that object to
+     retarget them. CC 17 is Master Volume in Analog Lab and Reverb on
+     the KeyLab's ninth knob.
+   - Pads, channel 10: bank A notes 36–43, bank B notes 44–51. Manual §4.4.
+     The chart also lists pad CCs 102–109. The manual says the factory
+     pads send notes, so this page follows the notes.
+   - Pitch strip is pitch bend. Mod strip is CC 1. Manual §4.3.
+   - Shift is CC 9. Main encoder is CC 114 (Arturia/User) and CC 28
+     (DAW mode), from the same chart. Both turn the preset wheel.
+   - The on-screen keyboard starts at note 48 (C3–C5). The manual does
+     not print that default; 48 is the usual 25-key factory start.
+     Change MODELS.ml3.home to move it.
 */
 (function () {
   'use strict';
 
   const STORE = 'keylab-synth-lab-v1';
   const OCTAVES = [0, 12, 24, 36, 48, 60, 72];
+  const ML_OCTAVES = [0, 12, 24, 36, 48, 60, 72, 84, 96];
+
+  const MODELS = {
+    kl49: { id: 'kl49', name: 'Arturia KeyLab Essential 49', short: 'Essential 49', family: 'keylab', keys: 49, home: 36, cIndex: 24, badge: 'KEYLAB ESSENTIAL 49' },
+    kl61: { id: 'kl61', name: 'Arturia KeyLab Essential 61', short: 'Essential 61', family: 'keylab', keys: 61, home: 36, cIndex: 24, badge: 'KEYLAB ESSENTIAL 61' },
+    ml3: { id: 'ml3', name: 'Arturia MiniLab 3', short: 'MiniLab 3', family: 'minilab', keys: 25, home: 48, cIndex: 12, badge: 'MINILAB 3' }
+  };
+
+  /* MiniLab 3 factory CCs. Edit these to retarget a control.
+     Knob CCs match KeyLab knobs 1–8 and are listed so the labels stay honest.
+     Fader CCs are Arturia's Bass / Mid / Treble / Master (82, 83, 85, 17).
+     They drive the amp envelope while MiniLab 3 is the selected keyboard. */
+  const ML_KNOB_CC = [74, 71, 76, 77, 93, 18, 19, 16];
+  const ML_KNOB_NAME = ['Brightness', 'Timbre', 'Time', 'Movement', 'FX A', 'FX B', 'Delay', 'Reverb'];
+  const ML_FADER_CC = { 82: 'ampA', 83: 'ampD', 85: 'ampS', 17: 'ampR' };
+  const ML_FADER_NAME = { 82: 'Bass', 83: 'Mid', 85: 'Treble', 17: 'Master' };
+  const ML_PAD_A = [36, 37, 38, 39, 40, 41, 42, 43];
+  const ML_PAD_B = [44, 45, 46, 47, 48, 49, 50, 51];
+  const ML_SHIFT_CC = 9;
+  const ML_ENCODER_CC = [114, 28];
+  const ML_SHIFT_LABELS = ['Arp', 'Bank', 'Mode', 'Loop', 'Stop', 'Play', 'Rec', 'Tap'];
+  const PAD_HUES = [205, 262, 24, 330, 152, 48, 190, 8];
 
   const KNOBS = [
     { id: 'wave', label: 'Wave', hw: 'Cutoff', hw2: 'Pan 1', cc: [74, 96] },
@@ -127,7 +173,12 @@
     });
     b.mod = [{ type: 'cc', cc: 1 }];
     b.pitch = [{ type: 'bend' }];
-    for (let i = 0; i < 8; i++) b['pad' + i] = [{ type: 'note', note: 36 + i, channel: 9 }];
+    for (let i = 0; i < 8; i++) {
+      b['pad' + i] = [
+        { type: 'note', note: ML_PAD_A[i], channel: 9 },
+        { type: 'note', note: ML_PAD_B[i], channel: 9 }
+      ];
+    }
     TRANSPORT.forEach(function (t) { b[t.id] = [{ type: 'note', note: t.note }]; });
     b.jog = [];
     return b;
@@ -141,7 +192,18 @@
   let bindings = defaultBindings();
   let ccMap = new Map();
   let noteMap = new Map();
+  let factoryCCMap = new Map();
   let keyBase = 36;
+  let modelId = 'kl49';
+  let modelManual = false;
+  let padBank = 'a';
+  let keyCount = 49;
+  let hwReady = false;
+  let shiftHeld = false;
+  let holdOn = false;
+  let metroBpm = 96;
+  const taps = [];
+  let keyObserver = null;
   let bendNorm = 0;
   let pedal = false;
   let mapSelect = false;
@@ -249,10 +311,50 @@
       if (slot) slot.textContent = cc == null ? '' : 'CC ' + cc;
     });
   }
-  function primaryCC(id) {
+  function bindingCC(id) {
     const list = bindings[id] || [];
     const found = list.find(function (b) { return b.type === 'cc'; });
     return found ? found.cc : null;
+  }
+  function ccTarget(cc) {
+    const current = ccMap.get(cc);
+    const factory = factoryCCMap.get(cc);
+    if (modelId === 'ml3' && current === factory) {
+      if (Object.prototype.hasOwnProperty.call(ML_FADER_CC, cc)) return ML_FADER_CC[cc];
+      if (ML_ENCODER_CC.indexOf(cc) >= 0) return 'jog';
+    }
+    return current;
+  }
+  function primaryCC(id) {
+    if (modelId !== 'ml3') return bindingCC(id);
+    const faderCCs = Object.keys(ML_FADER_CC);
+    for (let i = 0; i < faderCCs.length; i++) {
+      const cc = +faderCCs[i];
+      if (ML_FADER_CC[cc] === id && ccTarget(cc) === id) return cc;
+    }
+    const ki = KNOBS.findIndex(function (k) { return k.id === id; });
+    if (ki >= 0 && ki < ML_KNOB_CC.length && ccTarget(ML_KNOB_CC[ki]) === id) return ML_KNOB_CC[ki];
+    const cc = bindingCC(id);
+    if (cc != null && ccTarget(cc) !== id) return null;
+    return cc;
+  }
+  function indexFactory() {
+    factoryCCMap = new Map();
+    const factory = defaultBindings();
+    Object.keys(factory).forEach(function (id) {
+      (factory[id] || []).forEach(function (b) {
+        if (b.type === 'cc') factoryCCMap.set(b.cc, id);
+      });
+    });
+  }
+  function currentModel() { return MODELS[modelId] || MODELS.kl49; }
+  function octaveList() { return currentModel().id === 'ml3' ? ML_OCTAVES : OCTAVES; }
+  function modelFromName(name) {
+    const n = String(name || '');
+    if (/minilab\s*3/i.test(n)) return 'ml3';
+    if (/keylab\s*essential\s*61/i.test(n)) return 'kl61';
+    if (/keylab\s*essential/i.test(n)) return 'kl49';
+    return null;
   }
 
   function buildPanel() {
@@ -348,8 +450,8 @@
     return g;
   }
 
-  function buildHardware() {
-    const shell = el('div', { class: 'shell' });
+  function buildKeyLab(model) {
+    const shell = el('div', { class: 'shell' + (model.keys > 49 ? ' keys-61' : '') });
     const grid = el('div', { class: 'hw-grid' });
 
     const wheels = el('div', { class: 'hw-col wheels' });
@@ -452,33 +554,13 @@
     grid.append(enc);
 
     const line = el('div', { class: 'model-line' });
-    line.append(el('span', { text: 'KEYLAB ESSENTIAL 49' }), el('small', { id: 'range-label', text: 'C2 – C6' }));
+    line.append(el('span', { text: model.badge }), el('small', { id: 'range-label', text: '' }));
     rangeLabel = line.querySelector('#range-label');
     const bed = el('div', { class: 'keybed', id: 'keybed' });
-    const whites = el('div', { class: 'whites' });
-    bed.append(whites);
-    const blackIdx = [];
-    for (let i = 0; i < 49; i++) {
-      const pc = i % 12;
-      const black = pc === 1 || pc === 3 || pc === 6 || pc === 8 || pc === 10;
-      if (black) { blackIdx.push(i); continue; }
-      const key = el('button', { type: 'button', class: 'key white', 'data-index': String(i), 'aria-label': 'Key ' + (i + 1) });
-      if (pc === 0) key.append(el('span', { class: 'cname', text: '' }));
-      bindKey(key, i);
-      whites.append(key);
-      keyEls[i] = key;
-    }
-    blackIdx.forEach(function (i) {
-      const key = el('button', { type: 'button', class: 'key black', 'data-index': String(i), 'aria-label': 'Key ' + (i + 1) });
-      bindKey(key, i);
-      bed.append(key);
-      keyEls[i] = key;
-    });
+    buildKeybed(bed, model.keys);
     shell.append(grid, line, bed);
     hw.append(shell);
-    layoutBlacks();
-    if (window.ResizeObserver) new ResizeObserver(layoutBlacks).observe(bed);
-    else window.addEventListener('resize', layoutBlacks);
+    watchBed(bed);
 
     $('#chord-btn').addEventListener('pointerdown', function (e) {
       chord.capturing = true; chord.notes = []; e.currentTarget.setPointerCapture(e.pointerId);
@@ -520,6 +602,321 @@
     $('#part-live').addEventListener('click', function () { lcd2.textContent = 'Live macros'; flashBtn($('#part-live')); });
   }
 
+  function buildKeybed(bed, count) {
+    const whites = el('div', { class: 'whites' });
+    bed.append(whites);
+    const blackIdx = [];
+    for (let i = 0; i < count; i++) {
+      const pc = i % 12;
+      const black = pc === 1 || pc === 3 || pc === 6 || pc === 8 || pc === 10;
+      if (black) { blackIdx.push(i); continue; }
+      const key = el('button', { type: 'button', class: 'key white', 'data-index': String(i), 'aria-label': 'Key ' + (i + 1) });
+      if (pc === 0) key.append(el('span', { class: 'cname', text: '' }));
+      bindKey(key, i);
+      whites.append(key);
+      keyEls[i] = key;
+    }
+    blackIdx.forEach(function (i) {
+      const key = el('button', { type: 'button', class: 'key black', 'data-index': String(i), 'aria-label': 'Key ' + (i + 1) });
+      bindKey(key, i);
+      bed.append(key);
+      keyEls[i] = key;
+    });
+  }
+  function watchBed(bed) {
+    layoutBlacks();
+    if (keyObserver) keyObserver.disconnect();
+    keyObserver = null;
+    if (window.ResizeObserver) {
+      keyObserver = new ResizeObserver(layoutBlacks);
+      keyObserver.observe(bed);
+    }
+  }
+
+  function mountHardware() {
+    if (keyObserver) { keyObserver.disconnect(); keyObserver = null; }
+    hw.innerHTML = '';
+    keyEls.length = 0;
+    lcd1 = null;
+    lcd2 = null;
+    loopFill = null;
+    pitchRubber = null;
+    modRubber = null;
+    rangeLabel = null;
+    shiftHeld = false;
+    const model = currentModel();
+    keyCount = model.keys;
+    hw.setAttribute('aria-label', model.name);
+    document.body.dataset.keyboard = model.id;
+    if (model.family === 'minilab') buildMiniLab(model);
+    else buildKeyLab(model);
+    hwReady = true;
+    rebuildLookups();
+    paintAll();
+    paintOctave();
+    paintPreset();
+    paintPads();
+    paintModes();
+    paintTransport();
+    paintLCD();
+    updateSelector();
+  }
+
+  function buildMiniLab(model) {
+    const shell = el('div', { class: 'shell model-ml3' });
+    const top = el('div', { class: 'ml-top' });
+    top.append(el('div', { class: 'ml-logo', text: 'ARTURIA' }));
+    const knobs = el('div', { class: 'ml-knobs' });
+    for (let i = 0; i < 8; i++) {
+      const k = KNOBS[i];
+      const wrap = el('div', {
+        class: 'hknob',
+        'data-id': k.id,
+        title: 'Knob ' + (i + 1) + ' · CC ' + ML_KNOB_CC[i] + ' · ' + ML_KNOB_NAME[i] + ' · moves ' + k.label
+      });
+      const dial = el('div', {
+        class: 'hdial', role: 'slider', tabindex: '0',
+        'aria-label': 'Knob ' + (i + 1) + ' ' + k.label,
+        'data-ctrl': k.id
+      });
+      bindSlider(dial, k.id, true);
+      const lab = el('div', { class: 'hwlab' });
+      lab.append(document.createTextNode(k.label));
+      lab.append(el('em', { text: ML_KNOB_NAME[i] }));
+      wrap.append(dial, lab);
+      knobs.append(wrap);
+    }
+    top.append(knobs);
+    shell.append(top);
+
+    const mid = el('div', { class: 'ml-mid' });
+    const padCol = el('div', { class: 'ml-padcol' });
+    const pads = el('div', { class: 'pads rgb-pads', id: 'pads' });
+    for (let i = 0; i < 8; i++) {
+      const b = el('button', { type: 'button', class: 'pad rgb', 'data-id': 'pad' + i, 'data-pad': String(i) });
+      b.append(el('span', { class: 'idx', text: String(i + 1) }), el('span', { class: 'plab', text: PRESETS[i].short }));
+      b.addEventListener('pointerdown', function (e) {
+        if (learn.on) { arm(b.getAttribute('data-id')); e.preventDefault(); return; }
+        ensureAudio();
+        if (shiftHeld) { minilabShiftPad(i); flashPad(i); return; }
+        flashPad(i);
+        selectPreset(i);
+      });
+      pads.append(b);
+    }
+    const banks = el('div', { class: 'bank', role: 'group', 'aria-label': 'Pad bank' });
+    const bankA = el('button', { type: 'button', id: 'bank-a', text: 'Bank A', title: 'Pad notes 36–43, channel 10' });
+    const bankB = el('button', { type: 'button', id: 'bank-b', text: 'Bank B', title: 'Pad notes 44–51, channel 10. Shift + pad 2 also switches banks.' });
+    bankA.addEventListener('click', function () { setPadBank('a'); });
+    bankB.addEventListener('click', function () { setPadBank('b'); });
+    banks.append(bankA, bankB);
+    padCol.append(pads, banks);
+
+    const faders = el('div', { class: 'ml-faders' });
+    const faderIds = ['ampA', 'ampD', 'ampS', 'ampR'];
+    const faderLabels = ['Attack', 'Decay', 'Sustain', 'Release'];
+    faderIds.forEach(function (id, i) {
+      const cc = Object.keys(ML_FADER_CC).find(function (n) { return ML_FADER_CC[n] === id; });
+      const wrap = el('div', {
+        class: 'hfader',
+        'data-id': id,
+        title: 'Fader ' + (i + 1) + ' · CC ' + cc + ' · Arturia calls this ' + ML_FADER_NAME[cc] + ' · moves ' + faderLabels[i]
+      });
+      const track = el('div', {
+        class: 'htrack', role: 'slider', tabindex: '0',
+        'aria-label': 'Fader ' + (i + 1) + ' ' + faderLabels[i],
+        'data-ctrl': id
+      });
+      track.append(el('div', { class: 'stem' }), el('div', { class: 'hcap' }));
+      bindSlider(track, id, true);
+      const lab = el('div', { class: 'hwlab' });
+      lab.append(document.createTextNode(faderLabels[i]));
+      lab.append(el('em', { text: ML_FADER_NAME[cc] }));
+      wrap.append(track, lab);
+      faders.append(wrap);
+    });
+
+    const nav = el('div', { class: 'ml-nav' });
+    const lcd = el('div', { class: 'lcd', 'aria-live': 'polite' });
+    lcd1 = el('div', { class: 'l1', text: 'Warm Pad' });
+    lcd2 = el('div', { class: 'l2', text: 'Pad' });
+    lcd.append(lcd1, lcd2);
+    const jog = el('button', {
+      type: 'button', class: 'jog', id: 'jog', 'aria-label': 'Main encoder',
+      'data-id': 'jog', title: 'Main encoder · CC 114 · drag to change preset'
+    });
+    bindJog(jog);
+    const shiftBtn = hwBtn('Shift', 'shift-btn', 'Hold for bank, transport, chord, and semitone transpose.');
+    shiftBtn.addEventListener('pointerdown', function (e) {
+      shiftBtn.setPointerCapture(e.pointerId);
+      setShift(true);
+    });
+    const shiftUp = function () { setShift(false); };
+    shiftBtn.addEventListener('pointerup', shiftUp);
+    shiftBtn.addEventListener('pointercancel', shiftUp);
+    const holdBtn = hwBtn('Hold', 'hold-btn', 'Keeps notes ringing until you press Hold again. Shift + Hold sets a chord.');
+    holdBtn.addEventListener('pointerdown', function (e) {
+      if (shiftHeld) {
+        chord.capturing = true;
+        chord.notes = [];
+        holdBtn.setPointerCapture(e.pointerId);
+        return;
+      }
+      ensureAudio();
+      setHold(!holdOn);
+    });
+    holdBtn.addEventListener('pointerup', function () {
+      if (!chord.capturing) return;
+      if (chord.notes.length) {
+        const root = Math.min.apply(null, chord.notes);
+        chord.intervals = Array.from(new Set(chord.notes.map(function (n) { return n - root; }))).sort(function (a, b) { return a - b; });
+        chord.on = true;
+      } else chord.on = !chord.on;
+      chord.capturing = false;
+      paintModes();
+      if (lcd2) lcd2.textContent = chord.on ? 'Chord on' : 'Chord off';
+    });
+    const mods = el('div', { class: 'ml-mods' });
+    mods.append(shiftBtn, holdBtn);
+    nav.append(lcd, jog, mods);
+    mid.append(padCol, faders, nav);
+    shell.append(mid);
+
+    const line = el('div', { class: 'model-line' });
+    line.append(el('span', { text: model.badge }), el('small', { id: 'range-label', text: '' }));
+    rangeLabel = line.querySelector('#range-label');
+    shell.append(line);
+
+    const keys = el('div', { class: 'ml-keys' });
+    const strips = el('div', { class: 'ml-strips' });
+    strips.append(makeWheel('pitch', 'Pitch', 'strip'), makeWheel('mod', 'Mod', 'strip'));
+    const oct = el('div', { class: 'ml-oct' });
+    oct.append(
+      hwBtn('Oct −', 'oct-down', 'Octave down. With Shift, one semitone down.'),
+      hwBtn('Oct +', 'oct-up', 'Octave up. With Shift, one semitone up.')
+    );
+    const bed = el('div', { class: 'keybed slim', id: 'keybed' });
+    buildKeybed(bed, model.keys);
+    keys.append(strips, oct, bed);
+    shell.append(keys);
+    hw.append(shell);
+    watchBed(bed);
+
+    $('#oct-down').addEventListener('click', function () {
+      if (shiftHeld) nudgeSemitone(-1);
+      else shiftOctave(-1);
+    });
+    $('#oct-up').addEventListener('click', function () {
+      if (shiftHeld) nudgeSemitone(1);
+      else shiftOctave(1);
+    });
+    if (holdOn) $('#hold-btn').classList.add('on');
+  }
+
+  function updateSelector() {
+    document.querySelectorAll('.segment [data-model]').forEach(function (btn) {
+      const on = btn.getAttribute('data-model') === modelId;
+      btn.setAttribute('aria-checked', on ? 'true' : 'false');
+      btn.tabIndex = on ? 0 : -1;
+    });
+  }
+  function setModel(id, reason) {
+    if (!MODELS[id]) return;
+    if (reason === 'auto' && modelManual) return;
+    if (reason === 'manual') modelManual = true;
+    if (id === modelId && hwReady) {
+      updateSelector();
+      if (reason === 'manual') saveSoon();
+      return;
+    }
+    if (hwReady) {
+      releaseComputerKeys();
+      chord.capturing = false;
+      trans.capturing = false;
+      holdOn = false;
+      panic();
+    }
+    modelId = id;
+    if (reason === 'manual' || reason === 'auto') keyBase = MODELS[id].home;
+    mountHardware();
+    logMidi('Showing ' + MODELS[id].name, true);
+    if (reason === 'manual' || reason === 'auto') saveSoon();
+  }
+  function wireSelector() {
+    const radios = Array.prototype.slice.call(document.querySelectorAll('.segment [data-model]'));
+    radios.forEach(function (btn, i) {
+      btn.addEventListener('click', function () { setModel(btn.getAttribute('data-model'), 'manual'); });
+      btn.addEventListener('keydown', function (e) {
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+        e.preventDefault();
+        e.stopPropagation();
+        const dir = e.key === 'ArrowRight' ? 1 : -1;
+        const next = radios[(i + dir + radios.length) % radios.length];
+        next.focus();
+        setModel(next.getAttribute('data-model'), 'manual');
+      });
+    });
+  }
+  function setShift(on) {
+    shiftHeld = !!on;
+    const b = $('#shift-btn');
+    if (b) b.classList.toggle('on', shiftHeld);
+    if (currentModel().family === 'minilab') paintPads();
+  }
+  function setPadBank(bank) {
+    padBank = bank === 'b' ? 'b' : 'a';
+    paintPads();
+    if (lcd2 && currentModel().id === 'ml3') lcd2.textContent = padBank === 'b' ? 'Pad bank B' : 'Pad bank A';
+    saveSoon();
+  }
+  function setHold(on) {
+    holdOn = !!on;
+    setPedal(holdOn);
+    const b = $('#hold-btn');
+    if (b) b.classList.toggle('on', holdOn);
+    if (lcd2 && currentModel().id === 'ml3') lcd2.textContent = holdOn ? 'Hold on' : 'Hold off';
+  }
+  function minilabShiftPad(i) {
+    if (i === 0) { if (lcd2) lcd2.textContent = 'No arpeggiator on this page'; return; }
+    if (i === 1) { setPadBank(padBank === 'a' ? 'b' : 'a'); return; }
+    if (i === 2) { if (lcd2) lcd2.textContent = 'Using the Arturia MIDI map'; return; }
+    if (i === 3) { triggerTransport('loop'); return; }
+    if (i === 4) { triggerTransport('stop'); return; }
+    if (i === 5) { triggerTransport('play'); return; }
+    if (i === 6) { triggerTransport('record'); return; }
+    if (i === 7) tapTempo();
+  }
+  function tapTempo() {
+    const now = performance.now();
+    taps.push(now);
+    while (taps.length && now - taps[0] > 2800) taps.shift();
+    if (taps.length >= 2) {
+      const dt = (taps[taps.length - 1] - taps[0]) / (taps.length - 1);
+      metroBpm = clamp(Math.round(60000 / dt), 40, 240);
+    }
+    loop.metro = true;
+    paintTransport();
+    if (lcd2) lcd2.textContent = 'Tap ' + metroBpm + ' bpm';
+  }
+  function nudgeSemitone(dir) {
+    const next = clamp((trans.on ? trans.value : 0) + dir, -11, 11);
+    trans.value = next;
+    trans.memory = next;
+    trans.on = next !== 0;
+    paintModes();
+    paintOctave();
+    if (lcd2) lcd2.textContent = trans.on ? ('Transpose ' + (next > 0 ? '+' : '') + next) : 'Transpose off';
+    saveSoon();
+  }
+  function showOnScreen(id) {
+    if (!lcd1 || currentModel().id !== 'ml3') return;
+    if (id === 'mod') { lcd1.textContent = 'Mod'; lcd2.textContent = formatParam('mod'); return; }
+    const p = PARAMS.find(function (x) { return x.id === id; });
+    if (!p) return;
+    lcd1.textContent = p.label;
+    lcd2.textContent = formatParam(id);
+  }
+
   function hwBtn(label, id, title) {
     const b = el('button', { type: 'button', class: 'hbtn', id: id, title: title, text: label });
     return b;
@@ -545,8 +942,8 @@
     setTimeout(function () { node.classList.remove('hit'); }, 140);
   }
 
-  function makeWheel(which, label) {
-    const w = el('div', { class: 'wheel' });
+  function makeWheel(which, label, extra) {
+    const w = el('div', { class: 'wheel' + (extra ? ' ' + extra : '') });
     const slot = el('div', {
       class: 'slot', role: 'slider', tabindex: '0', 'aria-label': label + ' wheel',
       'data-wheel': which, 'aria-valuemin': which === 'pitch' ? '-2' : '0', 'aria-valuemax': which === 'pitch' ? '2' : '127'
@@ -687,7 +1084,7 @@
   function pressIndex(index, vel, fromPointer) {
     const note = localNoteFromIndex(index);
     if (trans.capturing) {
-      const center = keyBase + 24;
+      const center = keyBase + currentModel().cIndex;
       trans.value = clamp(note - center, -11, 11);
       trans.memory = trans.value;
       trans.on = trans.value !== 0;
@@ -735,8 +1132,9 @@
   }
 
   function shiftOctave(dir) {
-    const i = OCTAVES.indexOf(keyBase);
-    const next = OCTAVES[clamp(i + dir, 0, OCTAVES.length - 1)];
+    const stops = octaveList();
+    const i = stops.indexOf(keyBase);
+    const next = stops[clamp(i + dir, 0, stops.length - 1)];
     if (next === keyBase) return;
     releaseComputerKeys();
     keyBase = next;
@@ -745,7 +1143,7 @@
     saveSoon();
   }
   function paintOctave() {
-    const steps = Math.round((keyBase - 36) / 12);
+    const steps = Math.round((keyBase - currentModel().home) / 12);
     const down = $('#oct-down');
     const up = $('#oct-up');
     if (!down) return;
@@ -754,11 +1152,18 @@
     const speed = Math.abs(steps) >= 3 ? 'blink-fast' : Math.abs(steps) === 2 ? 'blink' : 'blink-slow';
     if (steps > 0) up.classList.add('lit', speed);
     if (steps < 0) down.classList.add('lit', speed);
-    if (rangeLabel) rangeLabel.textContent = noteName(keyBase) + ' – ' + noteName(keyBase + 48);
-    document.querySelectorAll('.key.white .cname').forEach(function (node) {
-      const index = +node.parentNode.getAttribute('data-index');
-      node.textContent = noteName(keyBase + index);
+    if (rangeLabel) rangeLabel.textContent = noteName(keyBase) + ' – ' + noteName(keyBase + keyCount - 1);
+    document.querySelectorAll('.key').forEach(function (key) {
+      const index = +key.getAttribute('data-index');
+      const name = noteName(keyBase + index);
+      key.setAttribute('aria-label', name);
+      const cname = key.querySelector('.cname');
+      if (cname) cname.textContent = name;
     });
+    if (currentModel().id === 'ml3' && down && up) {
+      down.classList.toggle('semi', trans.on && trans.value < 0);
+      up.classList.toggle('semi', trans.on && trans.value > 0);
+    }
   }
 
   /* ---------- audio ---------- */
@@ -1059,7 +1464,7 @@
   }
 
   function paintKey(note) {
-    for (let i = 0; i < 49; i++) {
+    for (let i = 0; i < keyCount; i++) {
       if (keyBase + i !== note) continue;
       const node = keyEls[i];
       if (!node) return;
@@ -1068,7 +1473,7 @@
     }
   }
   function repaintKeys() {
-    for (let i = 0; i < 49; i++) {
+    for (let i = 0; i < keyCount; i++) {
       const node = keyEls[i];
       if (!node) continue;
       const note = keyBase + i;
@@ -1204,7 +1609,7 @@
   }
   function metroTick() {
     const now = ctx.currentTime;
-    const spb = 60 / 96;
+    const spb = 60 / metroBpm;
     if (!loop.nextClick || loop.nextClick < now - 1) { loop.nextClick = now; loop.beat = 0; }
     while (loop.nextClick < now + 0.08) {
       blip(loop.nextClick, loop.beat % 4 === 0);
@@ -1261,7 +1666,10 @@
     else if (id === 'delay' || id === 'reverb' || id === 'master') updateFx();
     else if (id === 'cutoff' || id === 'resonance' || id === 'filterAmt' || id === 'wave') updateTone();
     if (id === 'mod') paintWheels();
-    if (!opts || !opts.quiet) saveSoon();
+    if (!opts || !opts.quiet) {
+      showOnScreen(id);
+      saveSoon();
+    }
   }
   function paintWidget(id) {
     const p = (id === 'mod' ? params.mod : params[id]) / 127;
@@ -1320,9 +1728,21 @@
       const i = +pad.getAttribute('data-pad');
       pad.classList.toggle('on', i === presetIndex);
       const lab = pad.querySelector('.plab');
-      lab.textContent = mapSelect ? PAD_HW[i] : PRESETS[i].short;
-      pad.title = 'Pad ' + (i + 1) + ' · ' + PAD_HW[i] + ' · ' + PRESETS[i].name;
+      if (!lab) return;
+      if (pad.classList.contains('rgb')) {
+        pad.style.setProperty('--h', String(PAD_HUES[i] + (padBank === 'b' ? 36 : 0)));
+        lab.textContent = shiftHeld ? ML_SHIFT_LABELS[i] : PRESETS[i].short;
+        const note = padBank === 'b' ? ML_PAD_B[i] : ML_PAD_A[i];
+        pad.title = 'Pad ' + (i + 1) + ' · bank ' + padBank.toUpperCase() + ' · note ' + note + ' · ' + PRESETS[i].name;
+      } else {
+        lab.textContent = mapSelect ? PAD_HW[i] : PRESETS[i].short;
+        pad.title = 'Pad ' + (i + 1) + ' · ' + PAD_HW[i] + ' · ' + PRESETS[i].name;
+      }
     });
+    const bankA = $('#bank-a');
+    const bankB = $('#bank-b');
+    if (bankA) bankA.setAttribute('aria-pressed', padBank === 'a' ? 'true' : 'false');
+    if (bankB) bankB.setAttribute('aria-pressed', padBank === 'b' ? 'true' : 'false');
   }
   function flashPad(i) {
     const pad = document.querySelector('.pad[data-pad="' + i + '"]');
@@ -1340,8 +1760,12 @@
     else lcd2.textContent = PRESETS[presetIndex].cat + (loop.events.length ? ' · ' + loop.length.toFixed(1) + 's' : '');
   }
   function paintModes() {
-    $('#chord-btn').classList.toggle('on', chord.on || chord.capturing);
-    $('#trans-btn').classList.toggle('on', trans.on);
+    const chordBtn = $('#chord-btn');
+    const transBtn = $('#trans-btn');
+    if (chordBtn) chordBtn.classList.toggle('on', chord.on || chord.capturing);
+    if (transBtn) transBtn.classList.toggle('on', trans.on);
+    const holdBtn = $('#hold-btn');
+    if (holdBtn) holdBtn.classList.toggle('on', holdOn);
   }
   function toggleMenu(force) {
     const open = force == null ? presetMenu.hasAttribute('hidden') : force;
@@ -1397,7 +1821,7 @@
     document.querySelectorAll('[data-id="' + id + '"]').forEach(function (n) { n.classList.add('armed'); });
     const label = controlLabel(id);
     banner.hidden = false;
-    banner.textContent = 'Listening for ' + label + '. Move it on the KeyLab, or click another control.';
+    banner.textContent = 'Listening for ' + label + '. Move it on the keyboard, or click another control.';
   }
   function controlLabel(id) {
     const p = PARAMS.find(function (x) { return x.id === id; });
@@ -1416,7 +1840,7 @@
     $('#learn-btn').classList.toggle('on', on);
     document.querySelectorAll('.armed').forEach(function (n) { n.classList.remove('armed'); });
     banner.hidden = !on;
-    if (on) banner.textContent = 'MIDI Learn: click a knob, fader, pad, wheel, or transport button, then move that control on the KeyLab.';
+    if (on) banner.textContent = 'MIDI Learn: click a knob, fader, pad, wheel, or transport button, then move that control on the keyboard.';
   }
   function sameBind(a, b) {
     if (!a || !b || a.type !== b.type) return false;
@@ -1452,7 +1876,7 @@
   }
   function saveNow() {
     try {
-      const snap = { v: 1, preset: presetIndex, params: {}, overrides: overrides, favorites: favorites, bindings: bindings, keyBase: keyBase, trans: { on: trans.on, value: trans.value, memory: trans.memory }, chord: chord.intervals, loopOn: loop.loopOn };
+      const snap = { v: 1, preset: presetIndex, params: {}, overrides: overrides, favorites: favorites, bindings: bindings, keyBase: keyBase, trans: { on: trans.on, value: trans.value, memory: trans.memory }, chord: chord.intervals, loopOn: loop.loopOn, model: modelId, modelManual: modelManual, padBank: padBank };
       PARAM_IDS.concat('mod').forEach(function (id) { snap.params[id] = params[id]; });
       if (loop.events.length && loop.events.length < 900) {
         snap.loop = { events: loop.events, length: loop.length };
@@ -1466,12 +1890,24 @@
       if (!raw) return;
       const data = JSON.parse(raw);
       if (!data || data.v !== 1) return;
-      if (data.bindings) bindings = data.bindings;
+      if (data.model && MODELS[data.model]) modelId = data.model;
+      if (data.modelManual) modelManual = true;
+      if (data.padBank === 'b') padBank = 'b';
+      if (data.bindings) {
+        bindings = data.bindings;
+        for (let i = 0; i < 8; i++) {
+          const list = bindings['pad' + i] || (bindings['pad' + i] = []);
+          const hasA = list.some(function (b) { return b.type === 'note' && b.note === ML_PAD_A[i]; });
+          const hasB = list.some(function (b) { return b.type === 'note' && b.note === ML_PAD_B[i]; });
+          if (hasA && !hasB) list.push({ type: 'note', note: ML_PAD_B[i], channel: 9 });
+        }
+      }
       if (data.overrides) overrides = data.overrides;
       if (data.favorites) favorites = data.favorites;
       if (data.params) Object.keys(data.params).forEach(function (id) { if (params[id] != null || id === 'mod') params[id] = data.params[id]; });
       if (typeof data.preset === 'number') presetIndex = data.preset;
-      if (OCTAVES.indexOf(data.keyBase) >= 0) keyBase = data.keyBase;
+      if (typeof data.keyBase === 'number' && octaveList().indexOf(data.keyBase) >= 0) keyBase = data.keyBase;
+      else if (data.model && MODELS[data.model]) keyBase = currentModel().home;
       if (data.trans) { trans.on = !!data.trans.on; trans.value = data.trans.value || 0; trans.memory = data.trans.memory || 0; }
       if (data.chord && data.chord.length) chord.intervals = data.chord;
       if (typeof data.loopOn === 'boolean') loop.loopOn = data.loopOn;
@@ -1483,7 +1919,11 @@
     bindings = defaultBindings();
     overrides = {};
     favorites = {};
-    keyBase = 36;
+    keyBase = currentModel().home;
+    holdOn = false;
+    metroBpm = 96;
+    taps.length = 0;
+    setPedal(false);
     trans = { on: false, value: 0, capturing: false, memory: 0 };
     chord = { on: false, capturing: false, notes: [], intervals: [0, 4, 7] };
     loop.events = [];
@@ -1506,6 +1946,7 @@
     banner.hidden = false;
     banner.textContent = 'Back to the factory mapping and the Warm Pad preset.';
     setTimeout(function () { if (!learn.on) banner.hidden = true; }, 2200);
+    saveNow();
   }
 
   /* ---------- MIDI ---------- */
@@ -1649,7 +2090,7 @@
     if (cc === 64) { setPedal(value >= 64); return; }
     if (cc === 123 || cc === 120) { panic(); return; }
     if (cc === 121) { bendNorm = 0; applyBend(); paintWheels(); return; }
-    if (daw && cc >= 16 && cc <= 23) {
+    if (daw && currentModel().family === 'keylab' && cc >= 16 && cc <= 23) {
       let delta = 0;
       if (value >= 1 && value <= 15) delta = value;
       else if (value >= 65 && value <= 79) delta = -(value - 64);
@@ -1657,8 +2098,12 @@
       if (delta && knob) setParam(knob.id, params[knob.id] + delta);
       return;
     }
+    if (cc === ML_SHIFT_CC && modelId === 'ml3' && ccMap.get(cc) == null) {
+      setShift(value > 0);
+      return;
+    }
     if (cc === 1) setParam('mod', value);
-    const id = ccMap.get(cc);
+    const id = ccTarget(cc);
     if (!id || id === 'mod') return;
     if (id === 'jog') {
       const next = decodeCCValue(cc, value, jogPos);
@@ -1704,7 +2149,7 @@
   function bindPorts() {
     if (!access) return;
     const inputs = Array.from(access.inputs.values());
-    const named = inputs.filter(function (p) { return /keylab|arturia/i.test(p.name || ''); });
+    const named = inputs.filter(function (p) { return /keylab|arturia|minilab/i.test(p.name || ''); });
     const use = named.length ? named : inputs;
     singlePort = use.length === 1;
     inputs.forEach(function (input) {
@@ -1713,14 +2158,29 @@
     const names = use.map(function (p) { return p.name; });
     $('#monitor-ports').textContent = names.length ? names.join(' · ') : 'No inputs';
     if (!navigator.requestMIDIAccess) return;
-    if (!use.length) setStatus('wait', 'MIDI on · plug in the KeyLab');
+    if (!use.length) setStatus('wait', 'MIDI on · plug in a keyboard');
     else {
       const main = use.find(function (p) { return !isDawPort(p.name); }) || use[0];
-      let label = (main.name || 'KeyLab').replace(/\s+/g, ' ').trim();
-      if (!/arturia/i.test(label) && /keylab/i.test(label)) label = 'Arturia ' + label;
+      let label = (main.name || 'MIDI').replace(/\s+/g, ' ').trim();
+      if (/minilab\s*3/i.test(label)) label = 'Arturia MiniLab 3';
+      else if (!/arturia/i.test(label) && /keylab/i.test(label)) label = 'Arturia ' + label;
       setStatus('on', named.length ? 'MIDI Connected: ' + label : 'MIDI: ' + label);
       logMidi('Listening on ' + names.join(', '), true);
     }
+    const detected = detectConnectedModel();
+    if (detected) setModel(detected, 'auto');
+  }
+  function detectConnectedModel() {
+    if (!access) return null;
+    const inputs = Array.from(access.inputs.values());
+    const ordered = inputs.filter(function (p) { return !isDawPort(p.name); }).concat(
+      inputs.filter(function (p) { return isDawPort(p.name); })
+    );
+    for (let i = 0; i < ordered.length; i++) {
+      const id = modelFromName(ordered[i].name);
+      if (id) return id;
+    }
+    return null;
   }
   function requestMidi() {
     if (!navigator.requestMIDIAccess) {
@@ -1846,9 +2306,16 @@
       keysDown.delete(k);
       releaseIndex(KEYMAP[k]);
     }
-    if (e.key === ' ') setPedal(false);
+    if (e.key === ' ' && !holdOn) setPedal(false);
   });
-  window.addEventListener('blur', function () { releaseComputerKeys(); setPedal(false); });
+  window.addEventListener('blur', function () {
+    releaseComputerKeys();
+    holdOn = false;
+    setShift(false);
+    setPedal(false);
+    const holdBtn = $('#hold-btn');
+    if (holdBtn) holdBtn.classList.remove('on');
+  });
 
   document.addEventListener('pointerdown', function (e) {
     ensureAudio();
@@ -1890,18 +2357,14 @@
   });
 
   loadStore();
+  indexFactory();
   buildPanel();
-  buildHardware();
-  rebuildLookups();
-  paintAll();
-  paintOctave();
-  paintPreset();
-  paintPads();
-  paintModes();
-  paintTransport();
-  paintLCD();
+  wireSelector();
+  mountHardware();
   updateTone();
+  if (!window.ResizeObserver) window.addEventListener('resize', layoutBlacks);
   logMidi('MIDI monitor ready. Notes, CCs, pitch bend, and Mackie transport show up here.', true);
+  logMidi('Keyboard on screen: ' + currentModel().name, true);
   requestMidi();
   drawScope();
 
@@ -1909,6 +2372,8 @@
     get params() { return Object.assign({}, params); },
     get preset() { return presetIndex; },
     get loopState() { return loop.state; },
+    get model() { return modelId; },
+    matchModel: function (name) { return modelFromName(name); },
     setParam: setParam,
     selectPreset: selectPreset,
     midi: function (bytes, name) { onMIDI({ data: Uint8Array.from(bytes) }, { name: name || 'KeyLab Essential 49' }); },
