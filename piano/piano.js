@@ -27,6 +27,15 @@
   var SONGS = window.PIANO_SONGS || [];
   var settings = loadSettings();
   var current = null;
+  var songDef = null;
+  var GROUPS = [
+    { id: 'first', title: 'First Songs' },
+    { id: 'christmas', title: 'Christmas' },
+    { id: 'hawaii', title: 'Hawaiʻi' },
+    { id: 'classical', title: 'Classical' },
+    { id: 'sing', title: 'Sing-Alongs' }
+  ];
+  var LEVEL_NAME = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
   var mode = 'lobby';
   var steps = [];
   var songBeat = -2.2;
@@ -97,6 +106,22 @@
   function isBlack(m) { var p = ((m % 12) + 12) % 12; return p === 1 || p === 3 || p === 6 || p === 8 || p === 10; }
   function pcOf(m) { return NAMES[((m % 12) + 12) % 12]; }
   function letterOf(m) { return pcOf(m).replace('#', '♯'); }
+  function spell(note) {
+    var name = note && note.name;
+    if (name) {
+      var m = /^([A-G])(#|b)?/.exec(name);
+      if (m) return m[1] + (m[2] === '#' ? '♯' : m[2] === 'b' ? '♭' : '');
+    }
+    return letterOf(note.p);
+  }
+  function accidentalKind(note) {
+    var name = (note && note.name) || '';
+    if (name.indexOf('#') >= 0) return 'sharp';
+    if (/[A-G]b/.test(name)) return 'flat';
+    var pc = ((note.p % 12) + 12) % 12;
+    if (!name && (pc === 1 || pc === 3 || pc === 6 || pc === 8 || pc === 10)) return 'sharp';
+    return null;
+  }
   function colorOf(m) { return COLORS[pcOf(m)[0]] || COLORS.C; }
   function darkInk(m) { return pcOf(m)[0] === 'E'; }
   function noteLabel(m) { return letterOf(m).replace('♯', '#') + (Math.floor(m / 12) - 1); }
@@ -111,9 +136,45 @@
     return end;
   }
   function barCount(song) { return Math.max(1, Math.round(songEnd(song) / (song.meter || 4))); }
+  function hasLeft() {
+    return !!(current && current.notes.some(function (n) { return n.h === 'L'; }));
+  }
+  function effectiveHand() {
+    if (current && !hasLeft()) return 'R';
+    return settings.hand;
+  }
   function handOk(n) {
-    if (settings.hand === 'both') return true;
-    return n.h === settings.hand;
+    var hand = effectiveHand();
+    if (hand === 'both') return true;
+    return n.h === hand;
+  }
+  function arrangement(song) {
+    var level = settings.level || 'medium';
+    var src = song.levels && (song.levels[level] || song.levels.medium);
+    return {
+      id: song.id,
+      title: song.title,
+      bpm: song.bpm,
+      meter: song.meter || 4,
+      blurb: song.blurb,
+      category: song.category,
+      level: level,
+      levelName: LEVEL_NAME[level] || 'Medium',
+      notes: src ? src.notes : song.notes
+    };
+  }
+  function starsFor(id, level) {
+    var bag = settings.stars[id];
+    if (bag == null) return 0;
+    if (typeof bag === 'number') return level === 'medium' ? bag : 0;
+    return bag[level] || 0;
+  }
+  function saveStars(id, level, n) {
+    var bag = settings.stars[id];
+    if (typeof bag === 'number') bag = { medium: bag };
+    if (!bag || typeof bag !== 'object') bag = {};
+    if (n > (bag[level] || 0)) bag[level] = n;
+    settings.stars[id] = bag;
   }
   function filteredNotes() {
     if (!current) return [];
@@ -125,7 +186,7 @@
   }
 
   function loadSettings() {
-    var base = { speed: 75, wait: true, hand: 'both', view: 'bubbles', stars: {} };
+    var base = { speed: 75, wait: true, hand: 'both', view: 'bubbles', level: 'medium', stars: {} };
     try {
       var raw = localStorage.getItem(STORE);
       if (!raw) return base;
@@ -134,6 +195,7 @@
       if (typeof data.wait === 'boolean') base.wait = data.wait;
       if (data.hand === 'L' || data.hand === 'R' || data.hand === 'both') base.hand = data.hand;
       if (data.view === 'bubbles' || data.view === 'letters' || data.view === 'fingers' || data.view === 'staff') base.view = data.view;
+      if (data.level === 'easy' || data.level === 'medium' || data.level === 'hard') base.level = data.level;
       if (data.stars && typeof data.stars === 'object') base.stars = data.stars;
     } catch (err) { /* private mode or bad json */ }
     return base;
@@ -697,7 +759,7 @@
 
   /* ---------- falling notes ---------- */
   function buildCards() {
-    var key = (current ? current.id : '') + '|' + settings.hand;
+    var key = (current ? current.id : '') + '|' + settings.level + '|' + effectiveHand();
     if (key === cardKey && cards.childElementCount) return;
     cardKey = key;
     cards.innerHTML = '';
@@ -705,7 +767,7 @@
       var card = el('div', { class: 'note-card' + (darkInk(n.p) ? ' ink-dark' : '') });
       card.style.setProperty('--c', colorOf(n.p));
       var face = el('div', { class: 'face' });
-      face.append(el('span', { class: 'letter', text: letterOf(n.p) }));
+      face.append(el('span', { class: 'letter', text: spell(n) }));
       face.append(el('span', { class: 'finger', text: String(n.f) }));
       card.append(el('span', { class: 'mini-note', 'aria-hidden': 'true' }, noteIcon()));
       card.append(face);
@@ -792,25 +854,25 @@
       if (a.h !== b.h) return a.h === 'R' ? -1 : 1;
       return b.p - a.p;
     });
-    var letters = ordered.map(function (n) { return letterOf(n.p); });
-    var bare = {};
-    letters.forEach(function (L) { bare[L.replace('♯', '')] = true; });
-    var kinds = Object.keys(bare);
+    var letters = ordered.map(function (n) { return spell(n); });
+    var unique = [];
+    letters.forEach(function (L) { if (unique.indexOf(L) < 0) unique.push(L); });
     if (ordered.length === 1) return 'Play ' + letters[0] + '!';
-    if (kinds.length === 1) return 'Play both ' + kinds[0] + 's!';
-    return 'Play ' + letters.join(' + ') + '!';
+    if (unique.length === 1) return 'Play both ' + unique[0] + 's!';
+    return 'Play ' + unique.join(' + ') + '!';
   }
 
   /* ---------- letters and fingers ---------- */
   function buildSheet() {
     if (!current) { sheet.innerHTML = ''; return; }
     var width = Math.max(320, sheet.clientWidth - 36);
-    var key = current.id + '|' + settings.hand + '|' + settings.view + '|' + width;
+    var key = current.id + '|' + settings.level + '|' + effectiveHand() + '|' + settings.view + '|' + width;
     if (key === sheetKey && sheet.childElementCount) return;
     sheetKey = key;
     sheet.innerHTML = '';
     var paper = el('div', { class: 'paper' });
-    var hands = settings.hand === 'both' ? ['R', 'L'] : [settings.hand];
+    var handMode = effectiveHand();
+    var hands = handMode === 'both' ? ['R', 'L'] : [handMode];
     if (settings.view === 'letters' || settings.view === 'fingers') {
       paper.classList.add('sheet', settings.view === 'fingers' ? 'view-fingers' : 'view-letters');
       paper.append(el('p', { class: 'sheet-note', text: '1 is the thumb and 5 is the pinky. The highlighted note is the one to play.' }));
@@ -819,10 +881,10 @@
         paper.append(letterRow(hand));
       });
     } else {
-      paper.append(el('p', { class: 'sheet-note', text: 'Treble staff is the right hand. Bass staff is the left hand. The glowing note is the one to play.' }));
+      paper.append(el('p', { class: 'sheet-note', text: handMode === 'both' ? 'Treble staff is the right hand. Bass staff is the left hand. The glowing note is the one to play.' : 'The glowing note is the one to play.' }));
       var scroller = el('div', { class: 'staff-scroll' });
       staffSvg = makeStaff(current, {
-        hands: settings.hand,
+        hands: handMode,
         ink: '#1c1915',
         paper: '#fffaf2',
         width: width,
@@ -843,8 +905,8 @@
       var box = el('div', { class: 'measure' });
       notes.forEach(function (n) {
         if (n.t < b * meter - 0.001 || n.t >= (b + 1) * meter - 0.001) return;
-        var big = settings.view === 'fingers' ? String(n.f) : letterOf(n.p);
-        var small = settings.view === 'fingers' ? letterOf(n.p) : String(n.f);
+        var big = settings.view === 'fingers' ? String(n.f) : spell(n);
+        var small = settings.view === 'fingers' ? spell(n) : String(n.f);
         var token = el('span', { class: 'token' + (darkInk(n.p) ? ' ink-dark' : '') });
         token.dataset.t = String(n.t);
         token.dataset.p = String(n.p);
@@ -1051,6 +1113,24 @@
     }
     return out;
   }
+  function drawSharp(g, x, y, gap, ink) {
+    var h = gap * 0.95;
+    var w = gap * 0.38;
+    var x0 = x - gap * 1.45;
+    g.append(svgEl('line', { x1: x0, y1: y - h, x2: x0, y2: y + h, stroke: ink, 'stroke-width': 1.15 }));
+    g.append(svgEl('line', { x1: x0 + w, y1: y - h, x2: x0 + w, y2: y + h, stroke: ink, 'stroke-width': 1.15 }));
+    g.append(svgEl('line', { x1: x0 - gap * 0.16, y1: y - gap * 0.18, x2: x0 + w + gap * 0.16, y2: y - gap * 0.4, stroke: ink, 'stroke-width': 1.35 }));
+    g.append(svgEl('line', { x1: x0 - gap * 0.16, y1: y + gap * 0.4, x2: x0 + w + gap * 0.16, y2: y + gap * 0.18, stroke: ink, 'stroke-width': 1.35 }));
+  }
+  function drawFlat(g, x, y, gap, ink) {
+    var x0 = x - gap * 1.35;
+    var h = gap * 1.15;
+    g.append(svgEl('line', { x1: x0, y1: y - h, x2: x0, y2: y + gap * 0.35, stroke: ink, 'stroke-width': 1.2 }));
+    g.append(svgEl('path', {
+      d: 'M ' + x0 + ' ' + (y - gap * 0.15) + ' C ' + (x0 + gap * 0.7) + ' ' + (y - gap * 0.55) + ' ' + (x0 + gap * 0.7) + ' ' + (y + gap * 0.45) + ' ' + x0 + ' ' + (y + gap * 0.32),
+      fill: 'none', stroke: ink, 'stroke-width': 1.2
+    }));
+  }
   function drawNote(svg, note, x, midY, clef, gap, ink, paper) {
     var midDia = clef === 'treble' ? dia(71) : dia(50);
     var steps = dia(note.p) - midDia;
@@ -1076,6 +1156,9 @@
       fill: colorOf(note.p), opacity: '0'
     });
     g.append(halo);
+    var kind = accidentalKind(note);
+    if (kind === 'sharp') drawSharp(g, x, y, gap, ink);
+    if (kind === 'flat') drawFlat(g, x, y, gap, ink);
     var filled = note.d < 2;
     var up = steps < 0;
     g.append(svgEl('ellipse', {
@@ -1125,16 +1208,27 @@
   }
 
   /* ---------- print ---------- */
+  function writtenHands(song) {
+    var right = false;
+    var left = false;
+    song.notes.forEach(function (n) {
+      if (n.h === 'R') right = true;
+      if (n.h === 'L') left = true;
+    });
+    if (right && left) return 'both';
+    return left ? 'L' : 'R';
+  }
   function renderPrint(song) {
     var root = $('print-root');
     root.innerHTML = '';
     var article = el('article', { class: 'print-sheet' });
     article.append(el('p', { class: 'print-kicker', text: "Piano Club  ·  Mr. Johnson's Class" }));
     article.append(el('h1', { text: song.title }));
-    article.append(el('p', { class: 'print-meta', text: 'Key of C  ·  ' + (song.meter || 4) + '/4  ·  quarter note = ' + song.bpm + '  ·  both hands' }));
+    article.append(el('p', { class: 'print-meta', text: (song.levelName || 'Medium') + '  ·  ' + (song.meter || 4) + '/4  ·  quarter note = ' + song.bpm }));
     article.append(el('p', { class: 'print-legend', text: 'The small number is the finger. 1 is the thumb and 5 is the pinky.' }));
     article.append(el('h2', { text: 'Letters and fingers' }));
     ['R', 'L'].forEach(function (hand) {
+      if (!song.notes.some(function (n) { return n.h === hand; })) return;
       article.append(el('h3', { text: hand === 'R' ? 'Right hand' : 'Left hand' }));
       article.append(printLetters(song, hand));
     });
@@ -1142,7 +1236,7 @@
     var bars = barCount(song);
     var holder = el('div', { class: 'print-staff' });
     holder.append(makeStaff(song, {
-      hands: 'both',
+      hands: writtenHands(song),
       ink: '#111',
       paper: '#fff',
       width: 740,
@@ -1162,7 +1256,7 @@
       var meas = el('span', { class: 'pmeas' });
       notes.forEach(function (n) {
         if (n.t < b * meter - 0.001 || n.t >= (b + 1) * meter - 0.001) return;
-        var token = el('span', { class: 'pnote', text: letterOf(n.p) });
+        var token = el('span', { class: 'pnote', text: spell(n) });
         token.append(el('sub', { text: String(n.f) }));
         meas.append(token);
       });
@@ -1197,38 +1291,48 @@
     var box = $('stars');
     box.innerHTML = '';
     if (!current) { box.removeAttribute('aria-label'); return; }
-    var best = settings.stars[current.id] || 0;
+    var best = starsFor(current.id, current.level || settings.level);
     box.append(starNodes(best, 3));
     box.setAttribute('aria-label', best ? ('Best score ' + best + ' of 3 stars') : 'No stars yet');
   }
   function renderLobby() {
     var grid = $('song-grid');
     grid.innerHTML = '';
-    var stripes = ['#ffd447', '#ff5d9a', '#3dce7a', '#3c92ff'];
-    SONGS.forEach(function (song, i) {
-      var card = el('article', { class: 'song-card' });
-      card.style.setProperty('--stripe', stripes[i % stripes.length]);
-      card.append(el('h2', { text: song.title }));
-      card.append(el('p', { text: song.blurb }));
-      var bars = barCount(song);
-      card.append(el('p', { class: 'song-meta', text: bars + ' bars  ·  ' + song.bpm + ' bpm' }));
-      var stars = el('div', { class: 'mini-stars' });
-      stars.append(starNodes(settings.stars[song.id] || 0, 3));
-      card.append(stars);
-      var actions = el('div', { class: 'song-actions' });
-      var play = el('button', { type: 'button', class: 'pill gold play', text: 'Play' });
-      play.addEventListener('click', function () { openSong(song.id); });
-      var print = el('button', { type: 'button', class: 'pill ghost', text: 'Print' });
-      print.addEventListener('click', function () { printSong(song); });
-      actions.append(play, print);
-      card.append(actions);
-      grid.append(card);
+    var stripes = { first: '#ffd447', christmas: '#e23b4a', hawaii: '#3c92ff', classical: '#b07cff', sing: '#3dce7a' };
+    GROUPS.forEach(function (group) {
+      var list = SONGS.filter(function (song) { return song.category === group.id; });
+      if (!list.length) return;
+      var block = el('section', { class: 'song-group' });
+      block.append(el('h3', { text: group.title }));
+      var wrap = el('div', { class: 'song-grid' });
+      list.forEach(function (song) {
+        var view = arrangement(song);
+        var card = el('article', { class: 'song-card' });
+        card.style.setProperty('--stripe', stripes[group.id] || '#ffd447');
+        card.append(el('h2', { text: song.title }));
+        card.append(el('p', { text: song.blurb }));
+        card.append(el('p', { class: 'song-meta', text: view.levelName + '  ·  ' + barCount(view) + ' bars  ·  ' + song.bpm + ' bpm' }));
+        var stars = el('div', { class: 'mini-stars' });
+        stars.append(starNodes(starsFor(song.id, settings.level), 3));
+        card.append(stars);
+        var actions = el('div', { class: 'song-actions' });
+        var play = el('button', { type: 'button', class: 'pill gold play', text: 'Play' });
+        play.addEventListener('click', function () { openSong(song.id); });
+        var print = el('button', { type: 'button', class: 'pill ghost', text: 'Print' });
+        print.addEventListener('click', function () { printSong(arrangement(song)); });
+        actions.append(play, print);
+        card.append(actions);
+        wrap.append(card);
+      });
+      block.append(wrap);
+      grid.append(block);
     });
   }
   function openSong(id) {
-    current = null;
-    SONGS.forEach(function (s) { if (s.id === id) current = s; });
-    if (!current) return;
+    songDef = null;
+    SONGS.forEach(function (s) { if (s.id === id) songDef = s; });
+    if (!songDef) return;
+    current = arrangement(songDef);
     titleEl.textContent = current.title;
     lobby.hidden = true;
     listenBtn.disabled = false;
@@ -1236,6 +1340,7 @@
     printBtn.disabled = false;
     restart();
     paintHeaderStars();
+    paintHands();
   }
   function showLobby() {
     clearTimeout(finishTimer);
@@ -1243,6 +1348,7 @@
     clearDemo();
     mode = 'lobby';
     current = null;
+    songDef = null;
     titleEl.textContent = 'Piano Club';
     lobby.hidden = false;
     lane.hidden = true;
@@ -1258,6 +1364,7 @@
     paintHeaderStars();
     paintListen();
     renderLobby();
+    paintHands();
     paintTargets();
   }
   function applyView() {
@@ -1274,15 +1381,15 @@
     finishTimer = 0;
     if (!current || (mode !== 'wait' && mode !== 'play')) return;
     var earned = starCount();
-    var prev = settings.stars[current.id] || 0;
-    if (earned > prev) settings.stars[current.id] = earned;
+    var prev = starsFor(current.id, current.level || settings.level);
+    saveStars(current.id, current.level || settings.level, earned);
     saveSettings();
     mode = 'done';
     var headings = ['', 'You finished the song!', 'Great job!', 'Wonderful!'];
     $('done-title').textContent = headings[earned];
     var word = earned === 1 ? 'star' : 'stars';
     var extra = earned > prev ? ' New best!' : '';
-    $('done-copy').textContent = earned + ' ' + word + ' on ' + current.title + '.' + extra;
+    $('done-copy').textContent = earned + ' ' + word + ' on ' + current.title + ' (' + (current.levelName || 'Medium') + ').' + extra;
     var box = $('done-stars');
     box.innerHTML = '';
     box.append(starNodes(earned, 3));
@@ -1324,9 +1431,28 @@
     waitLabel.textContent = settings.wait ? 'Wait Mode: ON' : 'Wait Mode: OFF';
   }
   function paintHands() {
+    var allowLeft = !current || hasLeft();
     document.querySelectorAll('#hands button').forEach(function (b) {
-      b.setAttribute('aria-checked', b.dataset.hand === settings.hand ? 'true' : 'false');
+      var off = !allowLeft && b.dataset.hand !== 'R';
+      b.disabled = off;
+      b.setAttribute('aria-checked', effectiveHand() === b.dataset.hand ? 'true' : 'false');
     });
+  }
+  function paintLevels() {
+    document.querySelectorAll('#levels button').forEach(function (b) {
+      b.setAttribute('aria-checked', b.dataset.level === settings.level ? 'true' : 'false');
+    });
+  }
+  function setLevel(level) {
+    if (level !== 'easy' && level !== 'medium' && level !== 'hard') return;
+    settings.level = level;
+    saveSettings();
+    paintLevels();
+    if (songDef && mode !== 'lobby') {
+      current = arrangement(songDef);
+      restart();
+    } else if (mode === 'lobby') renderLobby();
+    paintHands();
   }
   function paintListen() {
     var on = mode === 'listen';
@@ -1369,11 +1495,15 @@
   });
   document.querySelectorAll('#hands button').forEach(function (b) {
     b.addEventListener('click', function () {
+      if (b.disabled) return;
       settings.hand = b.dataset.hand;
       saveSettings();
       paintHands();
       if (current && mode !== 'lobby') restart();
     });
+  });
+  document.querySelectorAll('#levels button').forEach(function (b) {
+    b.addEventListener('click', function () { setLevel(b.dataset.level); });
   });
   document.querySelectorAll('#views .view').forEach(function (b) {
     b.addEventListener('click', function () {
@@ -1421,6 +1551,7 @@
     callout.setAttribute('aria-live', 'polite');
     speedInput.value = String(settings.speed);
     paintWait();
+    paintLevels();
     paintHands();
     paintListen();
     paintSpeed();
@@ -1454,7 +1585,8 @@
         mistakes: mistakes,
         steps: steps.length,
         view: settings.view,
-        hand: settings.hand,
+        hand: effectiveHand(),
+        level: settings.level,
         wait: settings.wait,
         focus: focus ? { t: focus.t, status: focus.status, notes: focus.notes.map(function (n) { return n.p; }) } : null,
         waiting: mode === 'wait' && !!focus && songBeat >= focus.t - 0.02 && focus.status === 'pending'

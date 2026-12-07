@@ -77,14 +77,14 @@ button:focus-visible, input:focus-visible, .song-card:focus-within {
 #stars { margin-left: auto; display: flex; gap: 3px; align-items: center; min-height: 32px; }
 #stars .star, .done-stars .star { width: 28px; height: 28px; display: block; }
 .done-stars .star { width: 58px; height: 58px; }
-.pill, .view, #hands button, .song-actions button, .icon {
+.pill, .view, #hands button, #levels button, .song-actions button, .icon {
   border: 0;
   color: white;
   background: rgba(8, 16, 42, 0.45);
   border-radius: 999px;
   font-weight: 800;
 }
-.pill, .view, #hands button {
+.pill, .view, #hands button, #levels button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -151,7 +151,14 @@ button:focus-visible, input:focus-visible, .song-card:focus-within {
   border: 0;
 }
 #speed-val { min-width: 9.5rem; color: white; }
-#hands { display: inline-flex; gap: 6px; }
+#hands, #levels { display: inline-flex; gap: 6px; }
+#levels button[data-level="easy"][aria-checked="true"] { background: linear-gradient(180deg, #8dffb8, #1faa5a); color: #042814; }
+#levels button[data-level="medium"][aria-checked="true"] { background: linear-gradient(180deg, #ffe07a, #ffc531); color: var(--gold-ink); }
+#levels button[data-level="hard"][aria-checked="true"] { background: linear-gradient(180deg, #ff8ab8, #e23b6e); color: white; }
+#song-grid { display: block; padding: 0 0 16px; }
+.song-group { margin: 0 auto; max-width: 1180px; padding: 2px 16px 6px; }
+.song-group h3 { margin: 12px 0 0; font-size: 1.2rem; color: var(--gold); }
+.song-group .song-grid { padding: 8px 0 4px; max-width: none; }
 #hands button[data-hand="both"] { min-width: 74px; }
 .wait {
   display: inline-flex;
