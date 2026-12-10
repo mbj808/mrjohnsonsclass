@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Beat Studio · Mr. Johnson's Class</title>
+<meta name="description" content="A simple multitrack studio for piano club. Make a drum beat, record a keyboard, and save the song. Works offline after the first visit.">
+<meta name="theme-color" content="#0d1220">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d1220'/%3E%3Ccircle cx='11' cy='18' r='6' fill='%232de2c8'/%3E%3Crect x='16' y='8' width='4' height='14' rx='1' fill='%23ffd447'/%3E%3Crect x='20.5' y='10' width='3' height='8' rx='1' fill='%23ff8a3d'/%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="studio.css">
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <div class="brand">
+      <a class="home" href="../">Mr. Johnson's Class</a>
+      <h1>Beat Studio</h1>
+      <p class="tag">Make a beat. Play along. Save your song.</p>
+    </div>
+    <label class="song-name" for="song-name">Song name
+      <input id="song-name" maxlength="40" autocomplete="off" spellcheck="false" value="My Song">
+    </label>
+    <div class="head-actions">
+      <p id="offline" class="offline">Saving this page for offline…</p>
+      <button type="button" id="midi-pill" class="pill wait" aria-live="polite">
+        <span class="dot" aria-hidden="true"></span>
+        <span id="midi-label">Starting MIDI…</span>
+      </button>
+      <button type="button" id="help-btn" class="icon" aria-label="How to use Beat Studio" title="How to use this page">?</button>
+      <button type="button" id="full-btn" class="icon" aria-label="Full screen" title="Full screen">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M5 5h6v2H7v4H5V5zm14 0v6h-2V7h-4V5h6zM5 19v-6h2v4h4v2H5zm14-6v6h-6v-2h4v-4h2z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <section id="transport" aria-label="Play controls">
+    <div class="transport-main">
+      <button type="button" id="play" class="big play">Play</button>
+      <button type="button" id="stop" class="big stop">Stop</button>
+      <button type="button" id="record" class="big record" aria-pressed="false">Record</button>
+      <button type="button" id="loop" class="big toggle on" aria-pressed="true">Loop: On</button>
+      <button type="button" id="metro" class="big toggle" aria-pressed="false">Beat click: Off</button>
+    </div>
+    <div class="transport-side">
+      <label class="tempo" for="tempo">Tempo <strong id="tempo-val">90</strong>
+        <input id="tempo" type="range" min="60" max="160" step="1" value="90" aria-valuemin="60" aria-valuemax="160" aria-valuenow="90">
+      </label>
+      <div class="seg" role="radiogroup" aria-label="Song length">
+        <button type="button" id="bars-4" data-bars="4" aria-checked="true">4 bars</button>
+        <button type="button" id="bars-8" data-bars="8" aria-checked="false">8 bars</button>
+      </div>
+      <div class="seg" role="radiogroup" aria-label="Snap notes to the grid">
+        <button type="button" id="snap-16" data-snap="16" aria-checked="true">Snap 1/16</button>
+        <button type="button" id="snap-8" data-snap="8" aria-checked="false">Snap 1/8</button>
+        <button type="button" id="snap-0" data-snap="0" aria-checked="false">Snap off</button>
+      </div>
+      <button type="button" id="undo" class="big ghost" disabled>Undo</button>
+      <button type="button" id="redo" class="big ghost" disabled>Redo</button>
+      <button type="button" id="save-open" class="big gold">Save &amp; download</button>
+    </div>
+    <p id="position" aria-live="polite">Stopped</p>
+  </section>
+
+  <div id="workspace">
+    <section id="track-panel" aria-label="Tracks">
+      <div id="tracks"></div>
+      <button type="button" id="add-track" class="big add">Add a track</button>
+    </section>
+    <section id="editor" aria-label="Song editor">
+      <div id="arrange" aria-label="All tracks"></div>
+      <div id="detail"></div>
+      <div id="count" hidden>1</div>
+    </section>
+  </div>
+
+  <section id="player" aria-label="Play notes">
+    <div id="player-head">
+      <h2 id="player-title">Drums</h2>
+      <p id="player-hint"></p>
+      <div id="octave-box">
+        <button type="button" id="oct-down" class="big ghost">Lower</button>
+        <span id="oct-label">Octave C4</span>
+        <button type="button" id="oct-up" class="big ghost">Higher</button>
+      </div>
+    </div>
+    <div id="pads"></div>
+    <div id="keys" hidden></div>
+  </section>
+</div>
+
+<dialog id="help">
+  <div class="sheet">
+    <h2>How to make a song</h2>
+    <ol>
+      <li>Pick a <strong>track</strong> on the left. <strong>Drums</strong> are the boxes. The other tracks are instruments, like Organ, Bass, and Bells.</li>
+      <li>Press <strong>Record</strong>. You will hear <strong>1, 2, 3, 4</strong>. Play on the next beat. Your notes stick to the grid.</li>
+      <li>Press <strong>Play</strong> to hear everybody. <strong>Loop</strong> keeps the song going. <strong>Stop</strong> ends it.</li>
+      <li><strong>Snap 1/16</strong> lines your notes up. You can choose <strong>1/8</strong> or turn snap off. Recording adds more notes. It does not erase the old ones.</li>
+      <li><strong>Mute</strong> quiets a track. <strong>Solo</strong> plays just that one. <strong>Clear</strong> erases a track. <strong>Undo</strong> brings it back. Click a note to erase it.</li>
+      <li><strong>Save &amp; download</strong> keeps named songs in this computer, and can download a WAV music file.</li>
+    </ol>
+    <p>On the letter keys, the <strong>A</strong> row plays notes. <strong>W E T Y U O</strong> are the black keys. <strong>Z</strong> and <strong>X</strong> change octave. <strong>Space</strong> holds the notes. You can also plug in the class keyboard (KeyLab Essential 49, Essential 61, or MiniLab 3). It can be plugged in after the page is open.</p>
+    <p>Open this page once while the computer is online. After that, Beat Studio works with the Wi-Fi off.</p>
+    <button type="button" id="help-close" class="big play">Got it</button>
+  </div>
+</dialog>
+
+<dialog id="save-dialog">
+  <div class="sheet" id="save-sheet">
+    <h2>Save your song</h2>
+    <p class="sheet-lead">Slots stay in <strong>this computer’s browser</strong>, even after you close the page. Download WAV makes a music file of the mix.</p>
+    <div id="slots"></div>
+    <div class="sheet-actions">
+      <button type="button" id="new-song" class="big ghost">New song</button>
+      <button type="button" id="export" class="big gold">Download WAV</button>
+      <button type="button" id="save-close" class="big play">Close</button>
+    </div>
+    <p id="save-status" aria-live="polite"></p>
+    <p class="sheet-note">The beat click is for practice. It is not in the downloaded song.</p>
+  </div>
+</dialog>
+
+<div id="unlock" role="status">Tap anywhere to start the sound</div>
+<div id="selftest" hidden></div>
+<script src="engine.js"></script>
+<script src="studio.js"></script>
+</body>
+</html>
