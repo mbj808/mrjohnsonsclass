@@ -4,7 +4,7 @@
 */
 'use strict';
 
-var CACHE = 'piano-club-v2';
+var CACHE = 'piano-club-v3';
 var ASSETS = [
   'index.html',
   'piano.css',
