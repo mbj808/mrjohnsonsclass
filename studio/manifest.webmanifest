@@ -1,0 +1,10 @@
+{
+  "name": "Beat Studio",
+  "short_name": "Beat Studio",
+  "description": "A simple multitrack studio for Mr. Johnson's piano club.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0d1220",
+  "theme_color": "#0d1220"
+}
