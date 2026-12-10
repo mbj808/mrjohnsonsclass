@@ -313,11 +313,12 @@ button:focus-visible, input:focus-visible, .song-card:focus-within {
   50% { transform: translateX(6px); }
   75% { transform: translateX(-3px); }
 }
+.song-actions .watch, .song-actions .play, .song-actions .pill { min-height: 36px; padding: 0 10px; font-size: 0.92rem; }
 #hitline {
   position: absolute;
   left: 2%;
   right: 2%;
-  bottom: 16px;
+  bottom: 14px;
   height: 4px;
   border-radius: 4px;
   background: white;

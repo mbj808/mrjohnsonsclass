@@ -56,6 +56,7 @@
   var noiseBuf = null;
   var userVoices = new Map();
   var demoVoices = new Map();
+  var demoList = [];
   var demoTimers = [];
   var midiDown = new Set();
   var localCount = {};
@@ -262,7 +263,7 @@
     }
     return buf;
   }
-  function startVoice(midi, vel, when) {
+  function startVoice(midi, vel, when, releaseAt) {
     var t = Math.max(ctx.currentTime, when || ctx.currentTime);
     var freq = 440 * Math.pow(2, (midi - 69) / 12);
     var v = clamp((vel || 100) / 127, 0.2, 1);
@@ -287,10 +288,16 @@
       g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t + 0.008);
       g.gain.exponentialRampToValueAtTime(Math.max(0.0001, peak * 0.4), t + 0.09);
       g.gain.exponentialRampToValueAtTime(0.0001, t + dec);
+      if (releaseAt && releaseAt > t + 0.04 && releaseAt < t + dec) {
+        g.gain.cancelScheduledValues(releaseAt);
+        g.gain.setValueAtTime(Math.max(0.0002, peak * 0.35), releaseAt);
+        g.gain.exponentialRampToValueAtTime(0.0001, releaseAt + 0.12);
+      }
       o.connect(g);
       g.connect(filter);
       o.start(t);
-      try { o.stop(t + dec + 0.06); } catch (err) { /* already stopped */ }
+      var stopAt = (releaseAt && releaseAt > t) ? releaseAt + 0.16 : t + dec + 0.06;
+      try { o.stop(stopAt); } catch (err) { /* already stopped */ }
       oscs.push({ o: o, g: g });
     });
     var src = ctx.createBufferSource();
@@ -309,37 +316,39 @@
     try { src.stop(t + 0.06); } catch (err) { /* ignore */ }
     filter.connect(bus);
     bus.connect(voiceBus);
-    return { midi: midi, bus: bus, oscs: oscs, src: src, hp: hp, ng: ng, filter: filter, stopped: false };
+    return { midi: midi, bus: bus, oscs: oscs, src: src, hp: hp, ng: ng, filter: filter, stopped: false, t0: t };
+  }
+  function hushOsc(p, t, rel, t0) {
+    var start = t0 || t;
+    if (start > t + 0.001) {
+      try { p.o.stop(start); } catch (err) { /* not started */ }
+      return;
+    }
+    var cur = 0.0001;
+    try { cur = Math.max(0.0001, p.g.gain.value || 0.0001); } catch (err) { cur = 0.0001; }
+    try {
+      p.g.gain.cancelScheduledValues(t);
+      p.g.gain.setValueAtTime(cur, t);
+      p.g.gain.exponentialRampToValueAtTime(0.0001, t + rel);
+      p.o.stop(t + rel + 0.03);
+    } catch (err) { /* gone */ }
   }
   function releaseVoice(voice) {
     if (!voice || voice.stopped || !ctx) return;
     voice.stopped = true;
     var t = ctx.currentTime;
     var rel = 0.16 + Math.max(0, 62 - voice.midi) * 0.0035;
-    voice.oscs.forEach(function (p) {
-      var cur = 0.0001;
-      try { cur = Math.max(0.0001, p.g.gain.value || 0.0001); } catch (err) { cur = 0.0001; }
-      p.g.gain.cancelScheduledValues(t);
-      p.g.gain.setValueAtTime(cur, t);
-      p.g.gain.exponentialRampToValueAtTime(0.0001, t + rel);
-      try { p.o.stop(t + rel + 0.03); } catch (err) { /* stopped */ }
-    });
-    window.setTimeout(function () { disconnectVoice(voice); }, (rel + 0.08) * 1000);
+    voice.oscs.forEach(function (p) { hushOsc(p, t, rel, voice.t0); });
+    var wait = Math.max(0, (voice.t0 || t) - t) + rel + 0.08;
+    window.setTimeout(function () { disconnectVoice(voice); }, wait * 1000);
   }
   function killVoice(voice) {
     if (!voice || voice.stopped || !ctx) return;
     voice.stopped = true;
     var t = ctx.currentTime;
-    voice.oscs.forEach(function (p) {
-      try {
-        var cur = Math.max(0.0001, p.g.gain.value || 0.0001);
-        p.g.gain.cancelScheduledValues(t);
-        p.g.gain.setValueAtTime(cur, t);
-        p.g.gain.exponentialRampToValueAtTime(0.0001, t + 0.03);
-        p.o.stop(t + 0.04);
-      } catch (err) { /* gone */ }
-    });
-    window.setTimeout(function () { disconnectVoice(voice); }, 80);
+    voice.oscs.forEach(function (p) { hushOsc(p, t, 0.03, voice.t0); });
+    var wait = Math.max(0.08, (voice.t0 || t) - t + 0.06);
+    window.setTimeout(function () { disconnectVoice(voice); }, wait * 1000);
   }
   function disconnectVoice(voice) {
     [voice.bus, voice.filter, voice.src, voice.hp, voice.ng].forEach(function (n) {
@@ -349,12 +358,15 @@
       try { p.o.disconnect(); p.g.disconnect(); } catch (err) { /* gone */ }
     });
   }
-  function voiceOn(midi, vel, who, when) {
+  function voiceOn(midi, vel, who, when, releaseAt) {
     if (!ensureAudio()) return;
-    var map = who === 'demo' ? demoVoices : userVoices;
-    var prev = map.get(midi);
+    if (who === 'demo') {
+      demoList.push(startVoice(midi, vel, when, releaseAt));
+      return;
+    }
+    var prev = userVoices.get(midi);
     if (prev) killVoice(prev);
-    map.set(midi, startVoice(midi, vel, when));
+    userVoices.set(midi, startVoice(midi, vel, when, releaseAt));
   }
   function voiceOff(midi, who) {
     var map = who === 'demo' ? demoVoices : userVoices;
@@ -530,7 +542,10 @@
     if (!ready) return;
     step.status = 'hit';
     hits += 1;
-    if (mode === 'wait' && songBeat < step.t) songBeat = step.t;
+    if (mode === 'wait' && songBeat < step.t) {
+      songBeat = step.t;
+      anchorAt(songBeat);
+    }
     maybeFinish();
   }
   function wrongFlash() {
@@ -554,8 +569,15 @@
   function clearDemo() {
     demoTimers.forEach(function (id) { clearTimeout(id); });
     demoTimers = [];
-    Array.from(demoVoices.keys()).forEach(function (midi) { voiceOff(midi, 'demo'); });
+    demoList.forEach(function (v) { killVoice(v); });
+    demoList = [];
+    demoVoices.clear();
     if (current) current.notes.forEach(function (n) { n._demo = false; });
+  }
+  function demoHold(n) {
+    var beats = Math.max(0.35, n.d * 0.9);
+    var bps = demoBps || beatsPerSec();
+    return Math.min(beats, Math.max(0.35, bps * 2.1));
   }
   function buildRun() {
     clearTimeout(finishTimer);
@@ -567,6 +589,7 @@
     endBeat = 0;
     filteredNotes().forEach(function (n) { endBeat = Math.max(endBeat, n.t + n.d); });
     songBeat = -2.2;
+    anchorAt(songBeat);
     cardKey = '';
     sheetKey = '';
     lastFocusT = null;
@@ -579,6 +602,36 @@
     mode = settings.wait ? 'wait' : 'play';
     buildRun();
     paintListen();
+  }
+  var clockBeat = -2.2;
+  var clockTime = 0;
+  var demoBps = 1;
+  var demoAudio = false;
+  function nowClock() {
+    return performance.now() / 1000;
+  }
+  function anchorAt(beat) {
+    clockBeat = beat;
+    clockTime = nowClock();
+  }
+  function beatNow() {
+    return clockBeat + (nowClock() - clockTime) * beatsPerSec();
+  }
+  function demoNow() {
+    if (demoAudio && ctx) return ctx.currentTime;
+    return performance.now() / 1000;
+  }
+  function armDemoClock() {
+    demoBps = beatsPerSec();
+    listenOriginBeat = songBeat;
+    demoAudio = !!(ctx && ctx.state === 'running');
+    listenOriginTime = demoNow();
+  }
+  function demoBeatNow() {
+    return listenOriginBeat + (demoNow() - listenOriginTime) * (demoBps || beatsPerSec());
+  }
+  function demoTimeFor(beat) {
+    return listenOriginTime + (beat - listenOriginBeat) / (demoBps || beatsPerSec());
   }
   function startListen() {
     if (!current) return;
@@ -597,8 +650,7 @@
       mode = 'listen';
       cardKey = '';
       sheetKey = '';
-      listenOriginBeat = songBeat;
-      listenOriginTime = ctx ? ctx.currentTime : performance.now() / 1000;
+      armDemoClock();
       buildCards();
       paintListen();
       applyView();
@@ -606,47 +658,53 @@
     if (ctx && ctx.state !== 'running' && ctx.resume) ctx.resume().then(go);
     else go();
   }
+  function parkReady() {
+    buildRun();
+    mode = 'ready';
+    songBeat = -0.4;
+    anchorAt(songBeat);
+    paintListen();
+  }
   function stopListen(announce) {
     clearDemo();
-    if (!current) { mode = 'lobby'; return; }
-    mode = settings.wait ? 'wait' : 'play';
-    buildRun();
-    paintListen();
-    if (announce) toast('Your turn!');
+    if (!current) { mode = 'lobby'; paintListen(); return; }
+    parkReady();
+    if (announce) toast('Press Play when you want to try it.');
   }
   function serviceDemo() {
-    if (mode !== 'listen' || !ctx || !current) return;
-    var bps = beatsPerSec();
-    var look = songBeat + bps * 0.14;
+    if (mode !== 'listen' || !ctx || ctx.state !== 'running' || !current) return;
+    var now = ctx.currentTime;
+    var beat = demoBeatNow();
+    var horizon = beat + demoBps * 0.22;
     filteredNotes().forEach(function (n) {
       if (n._demo) return;
-      if (n.t > look || n.t < songBeat - 0.08) return;
-      var when = ctx.currentTime + Math.max(0, (n.t - songBeat) / bps);
-      var hold = Math.min(1.6, (n.d / bps) * 0.92);
+      if (n.t > horizon) return;
+      if (n.t < beat - 0.08) { n._demo = true; return; }
+      var when = demoTimeFor(n.t);
+      if (when < now) when = now;
+      var releaseAt = demoTimeFor(n.t + demoHold(n));
       n._demo = true;
-      voiceOn(n.p, 90, 'demo', when);
-      var wait = Math.max(0, (when - ctx.currentTime) + hold);
-      var timer = window.setTimeout(function () { voiceOff(n.p, 'demo'); }, wait * 1000);
-      demoTimers.push(timer);
+      voiceOn(n.p, 92, 'demo', when, releaseAt);
     });
   }
 
   function tick(dt) {
+    if (mode === 'ready' || mode === 'lobby' || mode === 'done') return;
     if (mode === 'listen') {
-      var origin = ctx ? ctx.currentTime : performance.now() / 1000;
-      songBeat = listenOriginBeat + (origin - listenOriginTime) * beatsPerSec();
+      songBeat = demoBeatNow();
       serviceDemo();
-      if (songBeat > endBeat + 0.45) stopListen(true);
+      if (songBeat > endBeat + 0.35) stopListen(true);
       return;
     }
+    var beat = beatNow();
     if (mode === 'wait') {
       var step = focusStep();
       if (!step) { maybeFinish(); return; }
-      if (songBeat < step.t) songBeat = Math.min(step.t, songBeat + dt * beatsPerSec());
+      songBeat = beat >= step.t ? step.t : beat;
       return;
     }
     if (mode === 'play') {
-      songBeat += dt * beatsPerSec();
+      songBeat = beat;
       steps.forEach(function (s) {
         if (s.status === 'pending' && songBeat > s.t + LATE) {
           s.status = 'miss';
@@ -686,6 +744,7 @@
       keysEl.append(btnB);
       keyEls[n] = btnB;
     }
+    requestAnimationFrame(measureKeys);
   }
   function bindKey(btn, midi) {
     btn.addEventListener('pointerdown', function (e) {
@@ -711,14 +770,14 @@
   function demoLit(midi) {
     if (mode !== 'listen' || !current) return false;
     return filteredNotes().some(function (n) {
-      return n.p === midi && n.t <= songBeat + 0.04 && songBeat < n.t + Math.min(n.d, 2);
+      return n.p === midi && songBeat >= n.t - 0.02 && songBeat < n.t + demoHold(n);
     });
   }
   function targetNotes() {
     if (!current) return [];
     if (mode === 'listen') {
       return filteredNotes().filter(function (n) {
-        return n.t <= songBeat + 0.05 && songBeat < n.t + Math.min(n.d, 2);
+        return songBeat >= n.t - 0.02 && songBeat < n.t + demoHold(n);
       });
     }
     if (mode === 'wait' || mode === 'play') {
@@ -786,15 +845,17 @@
   }
   function paintCards() {
     if (!current || lane.hidden) return;
-    var hitY = lane.clientHeight - 14;
+    var hitY = lane.clientHeight - 16;
     if (hitY < 40) return;
     filteredNotes().forEach(function (n) {
       var card = n._card;
       if (!card) return;
       if (card.classList.contains('is-hit')) return;
       var y = hitY - CARD_H - (n.t - songBeat) * PX;
-      var center = keyCenter(n.p);
-      var x = clamp(center - CARD_W / 2, 6, Math.max(6, lane.clientWidth - CARD_W - 6));
+      if (!keyCenterCache._ready) measureKeys();
+      var center = keyCenterCache[n.p];
+      if (center == null) center = lane.clientWidth / 2;
+      var x = center - CARD_W / 2;
       card.style.zIndex = String(Math.max(1, 12 - Math.round(n.t)));
       card.dataset.x = String(Math.round(x));
       card.dataset.y = String(Math.round(y));
@@ -830,12 +891,16 @@
     if (focusStep() === step) return 'now';
     return '';
   }
-  function keyCenter(midi) {
-    var btn = keyEls[midi];
-    if (!btn) return lane.clientWidth / 2;
-    var a = btn.getBoundingClientRect();
-    var b = lane.getBoundingClientRect();
-    return a.left + a.width / 2 - b.left;
+  var keyCenterCache = {};
+  function measureKeys() {
+    if (!lane) return;
+    var host = lane.getBoundingClientRect();
+    if (!host.width) return;
+    Object.keys(keyEls).forEach(function (m) {
+      var box = keyEls[m].getBoundingClientRect();
+      keyCenterCache[m] = box.left + box.width / 2 - host.left;
+    });
+    keyCenterCache._ready = true;
   }
   function paintCallout() {
     var focus = focusStep();
@@ -1172,8 +1237,15 @@
       var sx = x + (up ? gap * 0.58 : -gap * 0.58);
       var sy = up ? y - gap * 3.25 : y + gap * 3.25;
       g.append(svgEl('line', { x1: sx, y1: y, x2: sx, y2: sy, stroke: ink, 'stroke-width': 1.4 }));
+      if (note.d < 0.75) {
+        var flagDir = up ? 1 : -1;
+        g.append(svgEl('path', {
+          d: 'M ' + sx + ' ' + sy + ' c ' + (gap * 0.85) + ' ' + (flagDir * gap * 0.1) + ' ' + (gap * 0.15) + ' ' + (flagDir * gap * 0.85) + ' ' + (-gap * 0.05) + ' ' + (flagDir * gap * 1.05),
+          fill: 'none', stroke: ink, 'stroke-width': 1.25, 'stroke-linecap': 'round'
+        }));
+      }
     }
-    if (note.d === 3 || Math.abs((note.d % 1) - 0.5) < 0.05) {
+    if (Math.abs(note.d - 3) < 0.05 || Math.abs(note.d - 1.5) < 0.05 || Math.abs(note.d - 0.75) < 0.05) {
       var dotY = Math.abs(steps) % 2 === 0 ? y - gap * 0.45 : y;
       g.append(svgEl('circle', { cx: x + gap * 1.2, cy: dotY, r: gap * 0.14, fill: ink }));
     }
@@ -1188,6 +1260,11 @@
     } else if (dur >= 2) {
       g.append(svgEl('rect', {
         x: x - gap * 0.7, y: midY - gap * 0.42, width: gap * 1.4, height: gap * 0.42, fill: ink
+      }));
+    } else if (dur < 0.75) {
+      g.append(svgEl('path', {
+        d: 'M ' + x + ' ' + (midY - gap) + ' l ' + (gap * 0.7) + ' ' + (gap * 1.5),
+        fill: 'none', stroke: ink, 'stroke-width': 1.4, 'stroke-linecap': 'round'
       }));
     } else {
       var d = [
@@ -1316,11 +1393,14 @@
         stars.append(starNodes(starsFor(song.id, settings.level), 3));
         card.append(stars);
         var actions = el('div', { class: 'song-actions' });
+        var watch = el('button', { type: 'button', class: 'pill blue watch', text: 'Watch' });
+        watch.setAttribute('aria-label', 'Watch and listen to ' + song.title);
+        watch.addEventListener('click', function () { openSong(song.id, 'watch'); });
         var play = el('button', { type: 'button', class: 'pill gold play', text: 'Play' });
-        play.addEventListener('click', function () { openSong(song.id); });
+        play.addEventListener('click', function () { openSong(song.id, 'play'); });
         var print = el('button', { type: 'button', class: 'pill ghost', text: 'Print' });
         print.addEventListener('click', function () { printSong(arrangement(song)); });
-        actions.append(play, print);
+        actions.append(watch, play, print);
         card.append(actions);
         wrap.append(card);
       });
@@ -1328,7 +1408,7 @@
       grid.append(block);
     });
   }
-  function openSong(id) {
+  function openSong(id, how) {
     songDef = null;
     SONGS.forEach(function (s) { if (s.id === id) songDef = s; });
     if (!songDef) return;
@@ -1338,9 +1418,11 @@
     listenBtn.disabled = false;
     restartBtn.disabled = false;
     printBtn.disabled = false;
-    restart();
+    if (how === 'watch') startListen();
+    else restart();
     paintHeaderStars();
     paintHands();
+    paintListen();
   }
   function showLobby() {
     clearTimeout(finishTimer);
@@ -1356,6 +1438,7 @@
     done.hidden = true;
     callout.hidden = true;
     listenBtn.disabled = true;
+    if ($('practice')) $('practice').disabled = true;
     restartBtn.disabled = true;
     printBtn.disabled = true;
     progressBar.style.width = '0%';
@@ -1450,14 +1533,18 @@
     paintLevels();
     if (songDef && mode !== 'lobby') {
       current = arrangement(songDef);
-      restart();
+      if (mode === 'listen') startListen();
+      else if (mode === 'ready') parkReady();
+      else restart();
     } else if (mode === 'lobby') renderLobby();
     paintHands();
   }
   function paintListen() {
     var on = mode === 'listen';
-    listenBtn.textContent = on ? 'Stop' : 'Listen';
+    listenBtn.textContent = on ? 'Stop' : 'Watch & Listen';
     listenBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    var practice = $('practice');
+    if (practice) practice.disabled = !current || mode === 'lobby';
   }
   function paintProgress() {
     if (!steps.length || mode === 'lobby') { progressBar.style.width = '0%'; return; }
@@ -1467,6 +1554,10 @@
 
   /* ---------- wiring ---------- */
   $('songs-btn').addEventListener('click', showLobby);
+  $('practice').addEventListener('click', function () {
+    if (!current) return;
+    restart();
+  });
   listenBtn.addEventListener('click', function () {
     if (!current) return;
     if (mode === 'listen') stopListen(true);
@@ -1486,10 +1577,12 @@
   speedInput.addEventListener('input', function () {
     settings.speed = Number(speedInput.value);
     if (mode === 'listen') {
-      listenOriginBeat = songBeat;
-      listenOriginTime = ctx ? ctx.currentTime : performance.now() / 1000;
-      if (current) current.notes.forEach(function (n) { if (n.t > songBeat + 0.05) n._demo = false; });
-    }
+      songBeat = demoBeatNow();
+      armDemoClock();
+      demoList.forEach(function (v) { killVoice(v); });
+      demoList = [];
+      if (current) current.notes.forEach(function (n) { if (n.t > songBeat + 0.03) n._demo = false; });
+    } else anchorAt(songBeat);
     saveSettings();
     paintSpeed();
   });
@@ -1499,7 +1592,11 @@
       settings.hand = b.dataset.hand;
       saveSettings();
       paintHands();
-      if (current && mode !== 'lobby') restart();
+      if (current && mode !== 'lobby') {
+        if (mode === 'listen') startListen();
+        else if (mode === 'ready') parkReady();
+        else restart();
+      }
     });
   });
   document.querySelectorAll('#levels button').forEach(function (b) {
@@ -1530,11 +1627,13 @@
   });
   window.addEventListener('resize', function () {
     sheetKey = '';
+    keyCenterCache._ready = false;
+    measureKeys();
     if (current && settings.view !== 'bubbles' && mode !== 'lobby') buildSheet();
   });
 
   function frame(now) {
-    var dt = Math.min(0.05, (now - frame.last) / 1000 || 0);
+    var dt = Math.min(0.25, (now - frame.last) / 1000 || 0);
     frame.last = now;
     tick(dt);
     paintCards();
