@@ -75,6 +75,28 @@
     return data.bars * 16;
   }
   function sp() { return (60 / project.bpm) / 4; }
+  function loopBarIndex(data) {
+    data = data || project;
+    var bars = data.bars === 8 ? 8 : 4;
+    var n = Math.round(Number(data.loopBar));
+    if (!(n >= 0)) n = 0;
+    if (n >= bars) n = bars - 1;
+    return n;
+  }
+  function regionStart(data) {
+    data = data || project;
+    if (!data.barLoop) return 0;
+    return loopBarIndex(data) * 16;
+  }
+  function regionLength(data) {
+    data = data || project;
+    if (!data.barLoop) return totalSteps(data);
+    return 16;
+  }
+  function regionRepeats(data) {
+    data = data || project;
+    return !!(data.loop || data.barLoop);
+  }
 
   function quantizePos(pos, snap, total) {
     var q = pos;
@@ -126,6 +148,8 @@
       loop: true,
       metro: false,
       snap: 16,
+      barLoop: false,
+      loopBar: 0,
       selected: 1,
       nextId: 5,
       tracks: [
@@ -146,6 +170,14 @@
       loop: !!src.loop,
       metro: !!src.metro,
       snap: src.snap === 8 ? 8 : src.snap === 0 ? 0 : 16,
+      barLoop: !!src.barLoop,
+      loopBar: (function () {
+        var bars = src.bars === 8 ? 8 : 4;
+        var n = Math.round(Number(src.loopBar));
+        if (!(n >= 0)) n = 0;
+        if (n >= bars) n = bars - 1;
+        return n;
+      })(),
       selected: src.selected,
       nextId: src.nextId || 1,
       tracks: src.tracks.map(function (t) {
@@ -372,31 +404,34 @@
   function loopPos(time) {
     var m = musicalAt(time);
     if (m == null) return null;
-    var total = totalSteps();
-    if (!project.loop) {
-      if (m < 0) return 0;
-      if (m >= total) return total - 0.0001;
-      return m;
+    var length = regionLength();
+    var origin = regionStart();
+    if (!regionRepeats()) {
+      if (m < 0) return origin;
+      if (m >= length) return origin + length - 0.0001;
+      return origin + m;
     }
-    var w = m % total;
-    if (w < 0) w += total;
-    return w;
+    var w = m % length;
+    if (w < 0) w += length;
+    return origin + w;
   }
   function currentCycle(time) {
     var m = musicalAt(time);
     if (m == null) return 0;
-    return Math.max(0, Math.floor(m / totalSteps()));
+    return Math.max(0, Math.floor(m / regionLength()));
   }
   function playheadFraction() {
     if (!ctx || !anchorOk || phase === 'idle' || phase === 'countin') return -1;
+    var length = regionLength();
+    var origin = regionStart();
     var total = totalSteps();
     var m = anchorStep + (ctx.currentTime - anchorTime) / anchorSp;
-    if (project.loop) {
-      m = m % total;
-      if (m < 0) m += total;
-    } else if (m >= total) return 1;
-    else if (m < 0) return 0;
-    return m / total;
+    if (regionRepeats()) {
+      m = m % length;
+      if (m < 0) m += length;
+    } else if (m >= length) return Math.min(1, (origin + length) / total);
+    else if (m < 0) return origin / total;
+    return (origin + m) / total;
   }
 
   function clearBorn() {
@@ -422,8 +457,11 @@
   }
 
   function fireStep(stepIndex, time, cycleIndex) {
+    var origin = regionStart();
+    var length = regionLength();
+    var winEnd = origin + length;
     anchorTime = time;
-    anchorStep = cycleIndex * totalSteps() + stepIndex;
+    anchorStep = cycleIndex * length + (stepIndex - origin);
     anchorSp = sp();
     anchorOk = true;
     var total = totalSteps();
@@ -442,21 +480,21 @@
         return;
       }
       (track.notes || []).forEach(function (note) {
-        if (note.start >= total) return;
+        if (note.start < origin || note.start >= winEnd) return;
         if (note.born != null && cycleIndex <= note.born) return;
         var end = note.start + note.dur;
         if (audible && note.start >= stepIndex && note.start < stepIndex + 1) {
           events.push({ t: time + (note.start - stepIndex) * stepDur, kind: 'on', track: track, note: note });
         }
-        if (end < total && end >= stepIndex && end < stepIndex + 1) {
+        if (end < winEnd && end >= stepIndex && end < stepIndex + 1) {
           events.push({ t: time + (end - stepIndex) * stepDur, kind: 'off', track: track, note: note });
         }
-        if (stepIndex === 0 && cycleIndex > 0 && end >= total - 0.001) {
+        if (stepIndex === origin && cycleIndex > 0 && end >= winEnd - 0.001) {
           events.push({ t: time, kind: 'off', track: track, note: note });
         }
       });
     });
-    if (!project.loop && stepIndex === total - 1) {
+    if (!project.loop && !project.barLoop && stepIndex === total - 1) {
       project.tracks.forEach(function (track) {
         if (track.type !== 'inst') return;
         (track.notes || []).forEach(function (note) {
@@ -490,10 +528,10 @@
       if (phase === 'countin') {
         if (countStep >= 0) {
           phase = 'record';
-          step = 0;
+          step = regionStart();
           cycle = 0;
           held.forEach(function (h) {
-            if (h.pos == null) { h.pos = 0; h.cycle = 0; }
+            if (h.pos == null) { h.pos = regionStart(); h.cycle = 0; }
           });
           continue;
         }
@@ -510,9 +548,9 @@
       fireStep(step, nextTime, cycle);
       nextTime += sp();
       step++;
-      if (step >= totalSteps()) {
-        if (project.loop) {
-          step = 0;
+      if (step >= regionStart() + regionLength()) {
+        if (regionRepeats()) {
+          step = regionStart();
           cycle++;
         } else {
           finishAt = nextTime;
@@ -542,14 +580,15 @@
     finishAt = 0;
     takeMarked = false;
     writing = mode === 'record';
+    var begin = regionStart();
     if (mode === 'record') {
       phase = 'countin';
       countStep = -16;
-      step = 0;
+      step = begin;
       cycle = 0;
     } else {
       phase = 'play';
-      step = 0;
+      step = begin;
       cycle = 0;
     }
     scheduler();
@@ -603,13 +642,15 @@
   function commitNote(track, pitch, vel, startPos, endTime, born) {
     var endPos = loopPos(endTime);
     if (endPos == null || startPos == null) return;
-    var total = totalSteps();
+    var origin = regionStart();
+    var length = regionLength();
     var dur = endPos - startPos;
-    if (project.loop && dur < -0.05) dur += total;
+    if (regionRepeats() && dur < -0.05) dur += length;
     if (dur < 0) return;
-    if (dur > total) dur = total - startPos;
-    var start = quantizePos(startPos, project.snap, total);
-    var qdur = quantizeDur(dur, project.snap, total, start);
+    if (dur > length) dur = length - (startPos - origin);
+    var local = quantizePos(startPos - origin, project.snap, length);
+    var qdur = quantizeDur(dur, project.snap, length, local);
+    var start = origin + local;
     if (!(qdur > 0)) return;
     markTake();
     var existing = null;
@@ -691,7 +732,8 @@
     var pos = loopPos(time);
     if (pos == null) return;
     var snap = project.snap === 8 ? 8 : 16;
-    var stepIndex = quantizePos(pos, snap, totalSteps());
+    var origin = regionStart();
+    var stepIndex = quantizePos(pos - origin, snap, regionLength()) + origin;
     markTake();
     addHit(track, id, stepIndex);
     setPunch(track, id, stepIndex, currentCycle(time));
@@ -715,7 +757,7 @@
   }
 
   function dialogOpen() {
-    return $('help').open || $('save-dialog').open;
+    return $('help').open || $('save-dialog').open || $('confirm-dialog').open;
   }
   function typingTarget(e) {
     var el = e.target;
@@ -749,6 +791,15 @@
     }
     $('tempo-val').textContent = String(project.bpm);
     $('add-track').hidden = project.tracks.length >= 8;
+    var barOn = !!project.barLoop;
+    var barNo = loopBarIndex() + 1;
+    $('bar-loop').setAttribute('aria-pressed', barOn ? 'true' : 'false');
+    $('bar-loop').classList.toggle('on', barOn);
+    $('bar-loop').textContent = barOn ? 'Loop 1 bar: On' : 'Loop 1 bar: Off';
+    $('bar-picker').classList.toggle('on', barOn);
+    $('bar-pick').textContent = 'Bar ' + barNo;
+    $('bar-prev').disabled = barNo <= 1;
+    $('bar-next').disabled = barNo >= project.bars;
     paintHistory();
     paintPosition();
   }
@@ -758,15 +809,26 @@
       return;
     }
     var el = $('position');
-    if (phase === 'idle' || !ctx) { el.textContent = 'Stopped'; return; }
-    if (phase === 'countin') { el.textContent = 'Count 1, 2, 3, 4 — then play'; return; }
+    var barNo = loopBarIndex() + 1;
+    if (phase === 'idle' || !ctx) {
+      el.textContent = project.barLoop ? ('Stopped · Loop bar ' + barNo) : 'Stopped';
+      return;
+    }
+    if (phase === 'countin') {
+      el.textContent = project.barLoop
+        ? ('Count 1, 2, 3, 4 — then play bar ' + barNo)
+        : 'Count 1, 2, 3, 4 — then play';
+      return;
+    }
     if (phase === 'ending') { el.textContent = 'The song is done'; return; }
     var frac = playheadFraction();
     var word = (phase === 'record' || writing) ? 'Recording' : 'Playing';
     if (frac < 0) { el.textContent = word; return; }
     var total = totalSteps();
     var idx = Math.min(total - 1, Math.max(0, Math.floor(frac * total)));
-    el.textContent = word + ' · Bar ' + (Math.floor(idx / 16) + 1) + ' of ' + project.bars + ' · Beat ' + (Math.floor((idx % 16) / 4) + 1);
+    var beat = Math.floor((idx % 16) / 4) + 1;
+    if (project.barLoop) el.textContent = word + ' · Looping bar ' + (Math.floor(idx / 16) + 1) + ' · Beat ' + beat;
+    else el.textContent = word + ' · Bar ' + (Math.floor(idx / 16) + 1) + ' of ' + project.bars + ' · Beat ' + beat;
   }
   function paintTracks() {
     var active = document.activeElement;
@@ -792,12 +854,32 @@
     });
     $('tracks').innerHTML = html;
   }
+  function paintRuler() {
+    var box = $('ruler-bars');
+    if (!box) return;
+    var html = '';
+    var active = loopBarIndex();
+    var b;
+    for (b = 0; b < project.bars; b++) {
+      var on = project.barLoop && b === active;
+      html += '<button type="button" class="bar-num' + (on ? ' on' : '') + '" data-bar="' + b + '" aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="Loop bar ' + (b + 1) + '">' + (b + 1) + '</button>';
+    }
+    box.innerHTML = html;
+  }
   function paintArrange() {
+    paintRuler();
     var html = '';
     var total = totalSteps();
+    var mark = '';
+    if (project.barLoop && total > 0) {
+      var left = (loopBarIndex() * 16) / total * 100;
+      var width = 16 / total * 100;
+      mark = '<i class="loop-mark" style="left:' + left + '%;width:' + width + '%"></i>';
+    }
     project.tracks.forEach(function (t) {
       html += '<div class="lane' + (t.id === project.selected ? ' selected' : '') + '" data-id="' + t.id + '" style="--c:' + t.color + '">';
       html += '<button type="button" class="lane-name">' + escapeHtml(t.name) + '</button><div class="lane-time">';
+      html += mark;
       if (t.type === 'drums') {
         BeatEngine.DRUMS.forEach(function (d) {
           (t.pattern[d.id] || []).forEach(function (s) {
@@ -848,7 +930,10 @@
     html += '<p class="editor-help">Click a box to turn that sound on or off. Sixteen boxes are one bar. 1, 2, 3, and 4 are the big counts.</p><div class="bars">';
     var b, s, d, stepIndex, on, cls;
     for (b = 0; b < project.bars; b++) {
-      html += '<div class="bar" data-bar="' + b + '"><div class="bar-label">Bar ' + (b + 1) + '</div><div class="bar-grid"><div></div>';
+      var looping = project.barLoop && b === loopBarIndex();
+      html += '<div class="bar' + (looping ? ' looping' : '') + '" data-bar="' + b + '">';
+      html += '<button type="button" class="bar-label' + (looping ? ' looping' : '') + '" data-loop-bar="' + b + '" aria-pressed="' + (looping ? 'true' : 'false') + '" aria-label="Loop bar ' + (b + 1) + '">Bar ' + (b + 1) + '</button>';
+      html += '<div class="bar-grid"><div></div>';
       for (s = 0; s < 16; s++) html += '<div class="beat-no">' + (s % 4 === 0 ? String(s / 4 + 1) : '') + '</div>';
       for (d = 0; d < BeatEngine.DRUMS.length; d++) {
         html += '<div class="row-label">' + BeatEngine.DRUMS[d].label + '</div>';
@@ -983,6 +1068,9 @@
       key.classList.toggle('on', held.has(Number(key.dataset.note)));
     });
   }
+  function trashIcon() {
+    return '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 3h8v2h5v2H3V5h5V3zm1 6h2v10H9V9zm4 0h2v10h-2V9zM6 7h12l-1 14H7L6 7z"/></svg>';
+  }
   function paintSlots() {
     var data = readSlots();
     var html = '';
@@ -993,7 +1081,8 @@
       armed = slotArm === 'slot-' + i;
       html += '<div class="slot"><b>' + (i + 1) + '</b><span>' + escapeHtml(label) + '</span>';
       html += '<button type="button" class="big ghost" data-save="' + i + '">' + (armed ? 'Replace?' : 'Save') + '</button>';
-      html += '<button type="button" class="big play" data-load="' + i + '"' + (slot ? '' : ' disabled') + '>Open</button></div>';
+      html += '<button type="button" class="big play" data-load="' + i + '"' + (slot ? '' : ' disabled') + '>Open</button>';
+      html += '<button type="button" class="big trash" data-delete="' + i + '"' + (slot ? '' : ' disabled') + ' aria-label="Delete slot ' + (i + 1) + '">' + trashIcon() + ' Delete</button></div>';
     }
     $('slots').innerHTML = html;
   }
@@ -1144,6 +1233,106 @@
     playerSig = '';
     paint();
     saveSoon();
+  }
+
+  function paintLoopChrome() {
+    paintTransport();
+    paintArrange();
+    paintDetail();
+  }
+  function retargetStep() {
+    if (phase !== 'play' && phase !== 'record' && phase !== 'countin') return;
+    var start = regionStart();
+    var end = start + regionLength();
+    if (step < start || step >= end) {
+      step = start;
+      if (phase !== 'countin') cycle++;
+    }
+  }
+  function setBarLoop(on) {
+    var next = !!on;
+    if (project.barLoop === next) {
+      paintLoopChrome();
+      return;
+    }
+    project.barLoop = next;
+    project.loopBar = loopBarIndex();
+    if (phase === 'play' || phase === 'record') {
+      cycle = 0;
+      clearBorn();
+      held.forEach(function (h) { h.cycle = 0; });
+      var start = regionStart();
+      var end = start + regionLength();
+      if (next && (step < start || step >= end)) step = start;
+    }
+    paintLoopChrome();
+    saveSoon();
+  }
+  function chooseLoopBar(index, turnOn) {
+    var bars = project.bars === 8 ? 8 : 4;
+    var n = Math.round(Number(index));
+    if (!(n >= 0)) n = 0;
+    if (n >= bars) n = bars - 1;
+    var wasOn = !!project.barLoop;
+    project.loopBar = n;
+    if (turnOn) project.barLoop = true;
+    if (!wasOn && project.barLoop && (phase === 'play' || phase === 'record')) {
+      cycle = 0;
+      clearBorn();
+      held.forEach(function (h) { h.cycle = 0; });
+      var start = regionStart();
+      var end = start + regionLength();
+      if (step < start || step >= end) step = start;
+    } else retargetStep();
+    paintLoopChrome();
+    saveSoon();
+  }
+  function nudgeLoopBar(dir) {
+    chooseLoopBar(loopBarIndex() + dir, false);
+  }
+  var confirmAction = null;
+  function askConfirm(lead, onYes) {
+    $('confirm-title').textContent = 'Are you sure?';
+    $('confirm-lead').textContent = lead;
+    $('confirm-yes').textContent = 'Yes, delete';
+    confirmAction = onYes;
+    $('confirm-dialog').showModal();
+    $('confirm-no').focus();
+  }
+  function eraseSlot(index) {
+    var data = readSlots();
+    if (!data.slots[index]) return;
+    data.slots[index] = null;
+    writeSlots(data);
+    if (slotArm === 'slot-' + index) slotArm = '';
+    paintSlots();
+    $('save-status').textContent = 'Slot ' + (index + 1) + ' is empty.';
+  }
+  function eraseAllSlots() {
+    writeSlots({ slots: [null, null, null, null] });
+    slotArm = '';
+    paintSlots();
+    $('save-status').textContent = 'All save slots are empty.';
+  }
+  function deleteSlot(index) {
+    var data = readSlots();
+    var slot = data.slots[index];
+    if (!slot) return;
+    var name = slot.name || 'this song';
+    askConfirm('Delete “' + name + '” from slot ' + (index + 1) + '?', function () {
+      eraseSlot(index);
+    });
+  }
+  function clearAllSaves() {
+    var data = readSlots();
+    var any = data.slots.some(function (slot) { return !!slot; });
+    if (!any) {
+      $('save-status').textContent = 'All save slots are already empty.';
+      return;
+    }
+    askConfirm('Delete all 4 saved songs on this computer? The song you are playing stays.', function () {
+      eraseAllSlots();
+    });
   }
 
   function openSave() {
@@ -1368,6 +1557,9 @@
       paintTransport();
       saveSoon();
     });
+    $('bar-loop').addEventListener('click', function () { setBarLoop(!project.barLoop); });
+    $('bar-prev').addEventListener('click', function () { nudgeLoopBar(-1); });
+    $('bar-next').addEventListener('click', function () { nudgeLoopBar(1); });
     $('metro').addEventListener('click', function () {
       project.metro = !project.metro;
       paintTransport();
@@ -1437,7 +1629,17 @@
       if (!lane) return;
       selectTrack(Number(lane.dataset.id));
     });
+    $('ruler').addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-bar]');
+      if (!btn) return;
+      chooseLoopBar(Number(btn.dataset.bar), true);
+    });
     $('detail').addEventListener('click', function (e) {
+      var barBtn = e.target.closest('[data-loop-bar]');
+      if (barBtn) {
+        chooseLoopBar(Number(barBtn.dataset.loopBar), true);
+        return;
+      }
       var cell = e.target.closest('.cell');
       if (cell) {
         var drums = selectedTrack();
@@ -1477,7 +1679,29 @@
     $('help').addEventListener('click', function (e) { if (e.target === $('help')) $('help').close(); });
     $('save-close').addEventListener('click', function () { $('save-dialog').close(); });
     $('save-dialog').addEventListener('click', function (e) { if (e.target === $('save-dialog')) $('save-dialog').close(); });
+    $('confirm-yes').addEventListener('click', function () {
+      var fn = confirmAction;
+      confirmAction = null;
+      if ($('confirm-dialog').open) $('confirm-dialog').close();
+      if (fn) fn();
+    });
+    $('confirm-no').addEventListener('click', function () {
+      confirmAction = null;
+      if ($('confirm-dialog').open) $('confirm-dialog').close();
+    });
+    $('confirm-dialog').addEventListener('close', function () { confirmAction = null; });
+    $('confirm-dialog').addEventListener('click', function (e) {
+      if (e.target !== $('confirm-dialog')) return;
+      confirmAction = null;
+      $('confirm-dialog').close();
+    });
+    $('clear-all').addEventListener('click', clearAllSaves);
     $('slots').addEventListener('click', function (e) {
+      var delBtn = e.target.closest('[data-delete]');
+      if (delBtn) {
+        if (!delBtn.disabled) deleteSlot(Number(delBtn.dataset.delete));
+        return;
+      }
       var saveBtn = e.target.closest('[data-save]');
       var loadBtn = e.target.closest('[data-load]');
       if (saveBtn) saveSlot(Number(saveBtn.dataset.save));
@@ -1496,6 +1720,13 @@
     });
     document.addEventListener('pointerdown', function () { ensureAudio(); });
     document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape' || !$('confirm-dialog').open) return;
+      confirmAction = null;
+      $('confirm-dialog').close();
+      e.preventDefault();
+      e.stopPropagation();
+    }, true);
+    document.addEventListener('keydown', function (e) {
       if ((e.metaKey || e.ctrlKey) && !e.altKey && (e.key === 'z' || e.key === 'Z' || e.key === 'y' || e.key === 'Y')) {
         if (typingTarget(e)) return;
         e.preventDefault();
@@ -1504,8 +1735,9 @@
         return;
       }
       if (e.key === 'Escape') {
+        if (e.defaultPrevented || $('confirm-dialog').open) return;
+        if ($('save-dialog').open) { $('save-dialog').close(); return; }
         if ($('help').open) $('help').close();
-        if ($('save-dialog').open) $('save-dialog').close();
         return;
       }
       if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || dialogOpen() || typingTarget(e)) return;
@@ -1554,7 +1786,17 @@
     });
   }
   function setBars(n) {
-    project.bars = n;
+    project.bars = n === 8 ? 8 : 4;
+    if (project.loopBar >= project.bars) project.loopBar = project.bars - 1;
+    if (phase === 'play' || phase === 'record') {
+      var start = regionStart();
+      var end = start + regionLength();
+      if (step < start || step >= end) {
+        step = start;
+        cycle = 0;
+        clearBorn();
+      }
+    }
     paintTransport();
     paintArrange();
     paintDetail();
@@ -1651,9 +1893,15 @@
       check('playhead follows the audio clock', clockOk.ok, clockOk.detail);
       applyState(back);
       onStop();
+      return barLoopChecks(check);
+    }).then(function () {
+      applyState(back);
+      onStop();
       return swCheck();
     }).then(function (swOk) {
       check('service worker precache', swOk.ok, swOk.detail);
+      return saveDeleteChecks(check);
+    }).then(function () {
       var failed = lines.some(function (line) { return line.indexOf('FAIL') === 0; });
       lines.push(failed ? 'SELFTEST FAIL' : 'SELFTEST PASS');
       var text = lines.join('\n');
@@ -1690,12 +1938,217 @@
       else c.resume().then(run).catch(function () { resolve({ ok: false, detail: 'suspended' }); });
     });
   }
+  function barLoopChecks(check) {
+    project.bpm = 120;
+    project.bars = 4;
+    project.loop = true;
+    project.barLoop = true;
+    project.loopBar = 2;
+    project.snap = 16;
+    var c = ensureAudio();
+    if (!c) {
+      check('one bar loop math', false, 'no audio');
+      return Promise.resolve();
+    }
+    anchorOk = true;
+    anchorSp = sp();
+    anchorTime = c.currentTime;
+    anchorStep = 0;
+    var atStart = loopPos(c.currentTime);
+    anchorStep = 15.25;
+    var nearEnd = loopPos(c.currentTime);
+    anchorStep = 16;
+    var wrapped = loopPos(c.currentTime);
+    var cycleAtWrap = currentCycle(c.currentTime);
+    check('one bar loop starts on that bar', atStart === 32, String(atStart));
+    check('one bar loop stays inside the bar', nearEnd > 47 && nearEnd < 48, String(nearEnd));
+    check('one bar loop wraps to the same bar', wrapped === 32, String(wrapped));
+    check('one bar loop counts repeats', cycleAtWrap === 1, String(cycleAtWrap));
+
+    var track = project.tracks[1];
+    track.notes = [];
+    anchorStep = 0;
+    anchorTime = c.currentTime - (6.4 * sp());
+    commitNote(track, 67, 100, 34.2, c.currentTime, 0);
+    var note = track.notes[0];
+    check('recorded note lands in the looped bar', !!note && note.start >= 32 && note.start < 48, note ? (note.start + '+' + note.dur) : 'none');
+    check('recorded note snaps inside the bar', !!note && note.start === 34 && note.dur === 4, note ? (note.start + '+' + note.dur) : 'none');
+
+    var drums = project.tracks[0];
+    drums.pattern = emptyPattern();
+    onCell(drums, 'kick', 4);
+    onCell(drums, 'snare', 40);
+    check('drum grid edits outside the looped bar', hasHit(drums, 'kick', 4));
+    check('drum grid edits inside the looped bar', hasHit(drums, 'snare', 40));
+
+    setBarLoop(false);
+    check('loop 1 bar off uses the whole song', regionStart() === 0 && regionLength() === totalSteps() && project.barLoop === false, String(regionLength()));
+
+    project.barLoop = true;
+    project.loopBar = 1;
+    anchorOk = true;
+    anchorSp = sp();
+    anchorStep = 15.6;
+    anchorTime = c.currentTime;
+    var edgePos = loopPos(c.currentTime);
+    var edgeStep = quantizePos(edgePos - regionStart(), 16, regionLength()) + regionStart();
+    check('drum hit at the bar edge stays in that bar', edgeStep === 16, String(edgeStep));
+
+    return barLoopClockCheck().then(function (clock) {
+      check('playhead stays in the looped bar', clock.ok, clock.detail);
+      return barLoopRecordCheck();
+    }).then(function (rec) {
+      check('count-in recording lands in the looped bar', rec.ok, rec.detail);
+      return barLoopReleaseCheck();
+    }).then(function (released) {
+      check('turning loop 1 bar off continues the full song', released.ok, released.detail);
+    });
+  }
+  function barLoopClockCheck() {
+    return new Promise(function (resolve) {
+      var c = ensureAudio();
+      if (!c) { resolve({ ok: false, detail: 'no audio' }); return; }
+      var run = function () {
+        project.bpm = 120;
+        project.loop = true;
+        project.bars = 8;
+        project.barLoop = true;
+        project.loopBar = 3;
+        onStop();
+        startTransport('play');
+        setTimeout(function () {
+          var pos = loopPos(c.currentTime);
+          onStop();
+          resolve({ ok: pos != null && pos >= 48 && pos < 64, detail: 'pos ' + (pos == null ? 'null' : pos.toFixed(2)) });
+        }, 500);
+      };
+      if (c.state === 'running') run();
+      else c.resume().then(run).catch(function () { resolve({ ok: false, detail: 'suspended' }); });
+    });
+  }
+  function barLoopRecordCheck() {
+    return new Promise(function (resolve) {
+      var c = ensureAudio();
+      if (!c) { resolve({ ok: false, detail: 'no audio' }); return; }
+      var run = function () {
+        project.bpm = 160;
+        project.loop = true;
+        project.bars = 4;
+        project.barLoop = true;
+        project.loopBar = 1;
+        project.snap = 16;
+        project.selected = project.tracks[1].id;
+        var track = project.tracks[1];
+        track.type = 'inst';
+        track.notes = [];
+        onStop();
+        startTransport('record');
+        setTimeout(function () {
+          if (phase !== 'record') {
+            onStop();
+            resolve({ ok: false, detail: 'phase ' + phase });
+            return;
+          }
+          var pos = loopPos(c.currentTime);
+          noteDown(72, 100);
+          setTimeout(function () {
+            noteUp(72);
+            var heard = track.notes[0];
+            onStop();
+            var ok = !!heard && heard.start >= 16 && heard.start < 32 && heard.start + heard.dur <= 32 && pos != null && pos >= 16 && pos < 32;
+            resolve({ ok: ok, detail: 'pos ' + (pos == null ? 'null' : pos.toFixed(2)) + ' note ' + (heard ? heard.start + '+' + heard.dur : 'none') });
+          }, 220);
+        }, 2000);
+      };
+      if (c.state === 'running') run();
+      else c.resume().then(run).catch(function () { resolve({ ok: false, detail: 'suspended' }); });
+    });
+  }
+  function barLoopReleaseCheck() {
+    return new Promise(function (resolve) {
+      var c = ensureAudio();
+      if (!c) { resolve({ ok: false, detail: 'no audio' }); return; }
+      var run = function () {
+        project.bpm = 120;
+        project.bars = 4;
+        project.loop = true;
+        project.barLoop = true;
+        project.loopBar = 0;
+        onStop();
+        startTransport('play');
+        setTimeout(function () {
+          setBarLoop(false);
+          setTimeout(function () {
+            var pos = loopPos(c.currentTime);
+            onStop();
+            resolve({ ok: pos != null && pos > 16 && pos < 48, detail: 'pos ' + (pos == null ? 'null' : pos.toFixed(2)) });
+          }, 2200);
+        }, 300);
+      };
+      if (c.state === 'running') run();
+      else c.resume().then(run).catch(function () { resolve({ ok: false, detail: 'suspended' }); });
+    });
+  }
+  function saveDeleteChecks(check) {
+    var pianoKey = 'piano-club-v1';
+    var keylabKey = 'keylab-synth-lab-v1';
+    var pianoSentinel = '{"keep":true}';
+    var keylabSentinel = '{"keep":1}';
+    var slotsBefore = null;
+    var pianoBefore = null;
+    var keylabBefore = null;
+    try {
+      slotsBefore = localStorage.getItem(SLOTS_KEY);
+      pianoBefore = localStorage.getItem(pianoKey);
+      keylabBefore = localStorage.getItem(keylabKey);
+      localStorage.setItem(pianoKey, pianoSentinel);
+      localStorage.setItem(keylabKey, keylabSentinel);
+    } catch (err) {
+      check('save delete storage', false, 'localStorage blocked');
+      return Promise.resolve();
+    }
+    var currentBefore = localStorage.getItem(CURRENT_KEY);
+    var helpBefore = localStorage.getItem(HELP_KEY);
+    writeSlots({
+      slots: [
+        { name: 'Alpha', project: freshProject(), savedAt: 1 },
+        { name: 'Beta', project: freshProject(), savedAt: 2 },
+        { name: 'Gamma', project: freshProject(), savedAt: 3 },
+        null
+      ]
+    });
+    eraseSlot(0);
+    var afterOne = readSlots();
+    check('delete empties that slot', afterOne.slots[0] == null, afterOne.slots[0] ? 'still full' : 'empty');
+    check('delete keeps the other slots', !!(afterOne.slots[1] && afterOne.slots[1].name === 'Beta' && afterOne.slots[2] && afterOne.slots[2].name === 'Gamma'), 'slots');
+    eraseAllSlots();
+    var cleared = readSlots();
+    check('clear all saves empties every slot', cleared.slots.every(function (slot) { return slot == null; }));
+    check('delete does not touch other pages', localStorage.getItem(pianoKey) === pianoSentinel && localStorage.getItem(keylabKey) === keylabSentinel);
+    check('delete does not touch the open song', localStorage.getItem(CURRENT_KEY) === currentBefore);
+    check('delete does not touch the help flag', localStorage.getItem(HELP_KEY) === helpBefore);
+    try {
+      if (pianoBefore == null) localStorage.removeItem(pianoKey);
+      else localStorage.setItem(pianoKey, pianoBefore);
+      if (keylabBefore == null) localStorage.removeItem(keylabKey);
+      else localStorage.setItem(keylabKey, keylabBefore);
+      if (slotsBefore == null) localStorage.removeItem(SLOTS_KEY);
+      else localStorage.setItem(SLOTS_KEY, slotsBefore);
+    } catch (err2) { /* ignore */ }
+    return caches.open('beat-studio-v2').then(function (cache) {
+      return Promise.all([cache.match('studio.js'), cache.match('index.html')]);
+    }).then(function (hits) {
+      check('delete does not clear the offline cache', !!(hits[0] && hits[1]));
+    }).catch(function (err) {
+      check('delete does not clear the offline cache', false, String(err && err.message ? err.message : err));
+    });
+  }
   function swCheck() {
     if (!('serviceWorker' in navigator)) return Promise.resolve({ ok: false, detail: 'no sw' });
     return navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(function () {
       return navigator.serviceWorker.ready;
     }).then(function () {
-      return caches.open('beat-studio-v1');
+      return caches.open('beat-studio-v2');
     }).then(function (cache) {
       var files = ['index.html', 'studio.css', 'engine.js', 'studio.js', 'manifest.webmanifest', 'fonts/nunito.woff2'];
       return Promise.all(files.map(function (file) { return cache.match(file); })).then(function (hits) {

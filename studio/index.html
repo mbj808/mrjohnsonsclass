@@ -40,6 +40,12 @@
       <button type="button" id="stop" class="big stop">Stop</button>
       <button type="button" id="record" class="big record" aria-pressed="false">Record</button>
       <button type="button" id="loop" class="big toggle on" aria-pressed="true">Loop: On</button>
+      <button type="button" id="bar-loop" class="big toggle" aria-pressed="false">Loop 1 bar: Off</button>
+      <div class="bar-picker" id="bar-picker" role="group" aria-label="Which bar to loop">
+        <button type="button" id="bar-prev" class="big ghost" aria-label="Previous bar" title="Previous bar">◀</button>
+        <span id="bar-pick">Bar 1</span>
+        <button type="button" id="bar-next" class="big ghost" aria-label="Next bar" title="Next bar">▶</button>
+      </div>
       <button type="button" id="metro" class="big toggle" aria-pressed="false">Beat click: Off</button>
     </div>
     <div class="transport-side">
@@ -68,6 +74,10 @@
       <button type="button" id="add-track" class="big add">Add a track</button>
     </section>
     <section id="editor" aria-label="Song editor">
+      <div id="ruler" aria-label="Bars">
+        <div class="ruler-spacer"></div>
+        <div id="ruler-bars"></div>
+      </div>
       <div id="arrange" aria-label="All tracks"></div>
       <div id="detail"></div>
       <div id="count" hidden>1</div>
@@ -95,10 +105,10 @@
     <ol>
       <li>Pick a <strong>track</strong> on the left. <strong>Drums</strong> are the boxes. The other tracks are instruments, like Organ, Bass, and Bells.</li>
       <li>Press <strong>Record</strong>. You will hear <strong>1, 2, 3, 4</strong>. Play on the next beat. Your notes stick to the grid.</li>
-      <li>Press <strong>Play</strong> to hear everybody. <strong>Loop</strong> keeps the song going. <strong>Stop</strong> ends it.</li>
+      <li>Press <strong>Play</strong> to hear everybody. <strong>Loop</strong> keeps the whole song going. <strong>Loop 1 bar</strong> repeats just one bar so you can practice it. Tap a bar number, or the arrows, to pick the bar. <strong>Stop</strong> ends it.</li>
       <li><strong>Snap 1/16</strong> lines your notes up. You can choose <strong>1/8</strong> or turn snap off. Recording adds more notes. It does not erase the old ones.</li>
       <li><strong>Mute</strong> quiets a track. <strong>Solo</strong> plays just that one. <strong>Clear</strong> erases a track. <strong>Undo</strong> brings it back. Click a note to erase it.</li>
-      <li><strong>Save &amp; download</strong> keeps named songs in this computer, and can download a WAV music file.</li>
+      <li><strong>Save &amp; download</strong> keeps named songs in this computer, and can download a WAV music file. <strong>Delete</strong> erases one saved song. The song you are working on stays.</li>
     </ol>
     <p>On the letter keys, the <strong>A</strong> row plays notes. <strong>W E T Y U O</strong> are the black keys. <strong>Z</strong> and <strong>X</strong> change octave. <strong>Space</strong> holds the notes. You can also plug in the class keyboard (KeyLab Essential 49, Essential 61, or MiniLab 3). It can be plugged in after the page is open.</p>
     <p>Open this page once while the computer is online. After that, Beat Studio works with the Wi-Fi off.</p>
@@ -118,6 +128,18 @@
     </div>
     <p id="save-status" aria-live="polite"></p>
     <p class="sheet-note">The beat click is for practice. It is not in the downloaded song.</p>
+    <p class="teacher-row"><button type="button" id="clear-all" class="teacher-clear">Clear all saves</button></p>
+  </div>
+</dialog>
+
+<dialog id="confirm-dialog" aria-labelledby="confirm-title">
+  <div class="sheet confirm-sheet">
+    <h2 id="confirm-title">Are you sure?</h2>
+    <p id="confirm-lead" class="sheet-lead"></p>
+    <div class="sheet-actions confirm-actions">
+      <button type="button" id="confirm-yes" class="big record">Yes, delete</button>
+      <button type="button" id="confirm-no" class="big stop">Cancel</button>
+    </div>
   </div>
 </dialog>
 

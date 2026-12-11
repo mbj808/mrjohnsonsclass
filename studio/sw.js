@@ -5,7 +5,7 @@
 */
 'use strict';
 
-var CACHE = 'beat-studio-v1';
+var CACHE = 'beat-studio-v2';
 var ASSETS = [
   'index.html',
   'studio.css',
