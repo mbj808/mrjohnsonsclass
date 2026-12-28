@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#ff6b6b" />
+    <meta name="description" content="Mic Madness is a kid-friendly voice changer, recorder, and soundboard." />
+    <title>Mic Madness</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./css/styles.css" />
+  </head>
+  <body>
+    <div class="sky" aria-hidden="true"></div>
+    <header class="hero">
+      <p class="eyebrow">USB mic party</p>
+      <h1>Mic Madness</h1>
+      <p class="tagline">Talk, yell, record, and make silly sounds!</p>
+    </header>
+
+    <section class="card mic-card" aria-labelledby="mic-heading">
+      <div class="mic-row">
+        <div>
+          <h2 id="mic-heading">Microphone</h2>
+          <p id="mic-status" class="status" data-on="no">Mic is off</p>
+        </div>
+        <div class="level-wrap" aria-label="Microphone level">
+          <span>Loudness</span>
+          <div class="meter"><div id="level-fill" class="meter-fill"></div></div>
+          <strong id="level-label">0</strong>
+        </div>
+      </div>
+
+      <label class="field">
+        Pick your mic
+        <select id="mic-select">
+          <option value="">Default microphone</option>
+        </select>
+      </label>
+
+      <div class="btn-row">
+        <button type="button" id="mic-start" class="big primary">Turn On Mic</button>
+        <button type="button" id="mic-stop" class="big ghost" hidden>Turn Off Mic</button>
+      </div>
+
+      <button type="button" id="monitor-toggle" class="big monitor" aria-pressed="false">
+        Hear Myself: OFF
+      </button>
+      <p class="notice">🎧 Wear headphones before you turn on Hear Myself, or the speakers can squeal!</p>
+      <p id="banner" class="banner" hidden></p>
+    </section>
+
+    <nav class="tabs" aria-label="Mic Madness sections">
+      <button type="button" class="tab is-active" data-tab="voice" aria-selected="true">Voice</button>
+      <button type="button" class="tab" data-tab="record" aria-selected="false">Record</button>
+      <button type="button" class="tab" data-tab="sounds" aria-selected="false">Sounds</button>
+      <button type="button" class="tab" data-tab="loud" aria-selected="false">Yell!</button>
+      <button type="button" class="tab" data-tab="studio" aria-selected="false">Studio</button>
+    </nav>
+
+    <main>
+      <section id="panel-voice" class="panel card">
+        <h2>Live Voice Changer</h2>
+        <p>Turn on the mic, pick a silly voice, then talk. Hear Myself starts OFF.</p>
+        <div id="effect-row" class="effect-row"></div>
+      </section>
+
+      <section id="panel-record" class="panel card" hidden>
+        <h2>Record and Play</h2>
+        <p>Record a clip, then play it with any effect, backwards, or at a new speed.</p>
+        <div class="btn-row">
+          <button type="button" id="record-clip" class="big record">Record</button>
+          <button type="button" id="stop-play" class="big ghost">Stop Playing</button>
+          <strong id="clip-timer" class="timer" hidden>0:00</strong>
+        </div>
+        <h3 class="play-heading">Play with this voice</h3>
+        <div id="effect-row-play" class="effect-row"></div>
+        <div class="play-tools">
+          <button type="button" id="reverse-toggle" class="chip" aria-pressed="false">Play Backwards</button>
+          <label class="field compact">
+            Speed
+            <select id="speed-select">
+              <option value="0.5">Turtle</option>
+              <option value="0.75">Slow</option>
+              <option value="1" selected>Normal</option>
+              <option value="1.25">Fast</option>
+              <option value="1.5">Rabbit</option>
+              <option value="2">Super Fast</option>
+            </select>
+          </label>
+        </div>
+        <div id="clip-list" class="clip-list"></div>
+      </section>
+
+      <section id="panel-sounds" class="panel card" hidden>
+        <h2>Soundboard</h2>
+        <p>Tap a big button to play a silly sound. No microphone needed!</p>
+        <div id="sound-grid" class="sound-grid"></div>
+      </section>
+
+      <section id="panel-loud" class="panel card" hidden>
+        <h2>How Loud Can You Yell?</h2>
+        <p>Watch the bars dance, then try to beat the high score.</p>
+        <canvas id="visualizer" width="640" height="180" aria-label="Microphone visualizer"></canvas>
+        <div class="yell-box">
+          <div class="yell-scores">
+            <div>
+              <span>This yell</span>
+              <strong id="yell-score">0</strong>
+            </div>
+            <div>
+              <span>High score</span>
+              <strong id="yell-high">0</strong>
+            </div>
+          </div>
+          <div class="meter yell-meter"><div id="yell-fill" class="meter-fill yell"></div></div>
+          <button type="button" id="yell-button" class="big yell-btn">Start Yell Contest</button>
+          <button type="button" id="reset-high" class="text-btn">Reset high score</button>
+        </div>
+      </section>
+
+      <section id="panel-studio" class="panel card" hidden>
+        <h2>Studio Mode</h2>
+        <p>Pick a beat, sing or talk with your current silly voice, then save the mix.</p>
+        <div id="beat-grid" class="beat-grid"></div>
+        <div class="btn-row">
+          <button type="button" id="beat-toggle" class="big primary">Play Beat</button>
+          <button type="button" id="studio-record" class="big record">Record Song</button>
+          <strong id="studio-timer" class="timer" hidden>0:00</strong>
+        </div>
+        <p class="hint">Studio uses the voice you picked on the Voice tab. Wear headphones if Hear Myself is on.</p>
+        <div id="studio-list" class="clip-list"></div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <p>Made for curious kids. Works best in Chrome, Safari, or Edge.</p>
+    </footer>
+
+    <script type="module" src="./js/app.js"></script>
+  </body>
+</html>
