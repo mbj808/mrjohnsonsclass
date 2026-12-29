@@ -148,7 +148,15 @@ button.big:active { transform: translateY(2px); box-shadow: 0 3px 0 rgba(43, 33,
 }
 
 .board-option strong { display: block; font-size: 1.15rem; }
-.board-option span { color: var(--muted); }
+.board-option span { color: var(--muted); display: block; }
+.board-option em {
+  display: inline-block;
+  margin-top: 6px;
+  font-style: normal;
+  font-weight: 800;
+  font-size: 0.9rem;
+  color: #5e35b1;
+}
 
 .code-xl {
   font-size: clamp(2rem, 10vw, 3.4rem);
@@ -276,6 +284,10 @@ button.big:active { transform: translateY(2px); box-shadow: 0 3px 0 rgba(43, 33,
 
 .pick-grid { grid-template-columns: repeat(3, 1fr); }
 
+.grid.few-cards .play-card,
+.grid.few-cards .pick-card { padding: 8px 8px 10px; }
+.grid.few-cards .name { font-size: 0.92rem; }
+
 .overlay {
   position: fixed;
   inset: 0;
@@ -326,11 +338,13 @@ button.big:active { transform: translateY(2px); box-shadow: 0 3px 0 rgba(43, 33,
 
 @media (min-width: 700px) {
   .grid, .pick-grid { grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .grid.few-cards, .pick-grid.few-cards { grid-template-columns: repeat(4, 1fr); }
   .play-card .name, .pick-card .name { font-size: 0.95rem; }
 }
 
 @media (min-width: 980px) {
   .grid, .pick-grid { grid-template-columns: repeat(6, 1fr); }
+  .grid.few-cards, .pick-grid.few-cards { grid-template-columns: repeat(5, 1fr); }
 }
 
 @media (max-width: 420px) {

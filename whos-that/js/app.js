@@ -117,7 +117,10 @@ function renderBoardList() {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "board-option" + (board.id === state.boardId ? " is-on" : "");
-    btn.innerHTML = `<strong>${board.title}</strong><span>${board.blurb}</span>`;
+    const countLabel = board.pool.length > board.boardSize
+      ? `${board.boardSize} cards from ${board.pool.length}`
+      : `${board.boardSize} cards`;
+    btn.innerHTML = `<strong>${board.title}</strong><span>${board.blurb}</span><em>${countLabel}</em>`;
     btn.addEventListener("click", () => {
       state.boardId = board.id;
       renderBoardList();
@@ -129,6 +132,7 @@ function renderBoardList() {
 function renderPick() {
   const board = currentBoard();
   const grid = $("pick-grid");
+  grid.classList.toggle("few-cards", state.cards.length <= 20);
   grid.innerHTML = "";
   state.cards.forEach((card) => {
     const btn = document.createElement("button");
@@ -166,6 +170,7 @@ function renderPlay() {
   $("btn-guess").textContent = state.guessMode ? "Cancel guess" : "Make a guess";
 
   const grid = $("play-grid");
+  grid.classList.toggle("few-cards", state.cards.length <= 20);
   grid.innerHTML = "";
   state.cards.forEach((card) => {
     const btn = document.createElement("button");

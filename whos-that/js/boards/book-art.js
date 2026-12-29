@@ -58,7 +58,31 @@ const ART = {
   alfonso: () => person({ hair: "#212121", style: "short", shirt: "#455a64", beard: true }),
   marta: () => person({ hair: "#1a1a1a", style: "long", shirt: "#1565c0" }),
   luis: () => person({ hair: "#212121", style: "short", shirt: "#212121", beard: true }),
+  terry: () => person({ hair: "#c9a227", style: "messy", shirt: "#43a047" }),
+  man: () => person({ hair: "#ffe082", style: "short", shirt: "#6d4c41" }),
+  marco: () => person({ hair: "#212121", style: "short", shirt: "#4a148c", hat: "#311b92" }),
+  juan: () => person({ hair: "#3e2723", style: "short", shirt: "#00897b" }),
+  josefina: () => person({ hair: "#4e342e", style: "bun", shirt: "#d84315" }),
+  irene: () => person({ hair: "#90a4ae", style: "bun", shirt: "#5d4037" }),
+  melina: () => person({ hair: "#3e2723", style: "long", shirt: "#00838f" }),
   baby: () => `
+    <ellipse cx="50" cy="78" rx="22" ry="18" fill="#90caf9" stroke="#2b2150" stroke-width="1.6"/>
+    <circle cx="50" cy="50" r="18" fill="#ffcc80" stroke="#2b2150" stroke-width="1.6"/>
+    <circle cx="43" cy="48" r="2" fill="#2b2150"/>
+    <circle cx="57" cy="48" r="2" fill="#2b2150"/>
+    <path d="M45 58 Q50 62 55 58" fill="none" stroke="#2b2150" stroke-width="1.4"/>
+    <path d="M38 36 Q50 28 62 36" fill="#5d4037"/>
+  `,
+  lupe: () => `
+    <ellipse cx="50" cy="78" rx="22" ry="18" fill="#f8bbd0" stroke="#2b2150" stroke-width="1.6"/>
+    <circle cx="50" cy="50" r="18" fill="#ffcc80" stroke="#2b2150" stroke-width="1.6"/>
+    <circle cx="43" cy="48" r="2" fill="#2b2150"/>
+    <circle cx="57" cy="48" r="2" fill="#2b2150"/>
+    <path d="M45 58 Q50 62 55 58" fill="none" stroke="#2b2150" stroke-width="1.4"/>
+    <path d="M38 36 Q50 28 62 36" fill="#5d4037"/>
+    <circle cx="50" cy="30" r="4" fill="#f48fb1" stroke="#2b2150" stroke-width="1"/>
+  `,
+  pepe: () => `
     <ellipse cx="50" cy="78" rx="22" ry="18" fill="#90caf9" stroke="#2b2150" stroke-width="1.6"/>
     <circle cx="50" cy="50" r="18" fill="#ffcc80" stroke="#2b2150" stroke-width="1.6"/>
     <circle cx="43" cy="48" r="2" fill="#2b2150"/>
@@ -280,6 +304,44 @@ const ART = {
     <circle cx="52" cy="58" r="22" fill="#bcaaa4"/>
     <circle cx="74" cy="74" r="16" fill="#a1887f"/>
     <path d="M10 96 H90" stroke="#8d6e63" stroke-width="6"/>
+  `,
+  fish: () => `
+    <ellipse cx="48" cy="64" rx="26" ry="14" fill="#4fc3f7" stroke="#2b2150" stroke-width="1.6"/>
+    <path d="M72 64 L90 50 L90 78 Z" fill="#29b6f6" stroke="#2b2150" stroke-width="1.4"/>
+    <circle cx="34" cy="60" r="2.4" fill="#2b2150"/>
+    <path d="M40 70 Q50 76 60 70" fill="none" stroke="#0277bd" stroke-width="2"/>
+  `,
+  mosquitoes: () => `
+    <g fill="#455a64" stroke="#2b2150" stroke-width="1.2">
+      <ellipse cx="36" cy="58" rx="10" ry="6"/>
+      <ellipse cx="62" cy="72" rx="10" ry="6"/>
+      <ellipse cx="50" cy="46" rx="8" ry="5"/>
+    </g>
+    <path d="M28 54 L18 46 M44 54 L52 44 M54 68 L46 58 M70 68 L80 58 M44 42 L38 32 M56 42 L64 32" stroke="#2b2150" stroke-width="1.4"/>
+    <circle cx="32" cy="56" r="1.4" fill="#fff"/>
+    <circle cx="58" cy="70" r="1.4" fill="#fff"/>
+  `,
+  beaver: () => `
+    <ellipse cx="46" cy="70" rx="24" ry="16" fill="#6d4c41" stroke="#2b2150" stroke-width="1.6"/>
+    <circle cx="68" cy="58" r="12" fill="#5d4037" stroke="#2b2150" stroke-width="1.4"/>
+    <circle cx="72" cy="56" r="2" fill="#2b2150"/>
+    <ellipse cx="78" cy="62" rx="4" ry="3" fill="#3e2723"/>
+    <ellipse cx="22" cy="78" rx="12" ry="8" fill="#4e342e" stroke="#2b2150" stroke-width="1.4"/>
+    <path d="M16 78 H28 M18 74 H26 M18 82 H26" stroke="#3e2723" stroke-width="1.2"/>
+  `,
+  turtle: () => `
+    <ellipse cx="50" cy="68" rx="26" ry="18" fill="#558b2f" stroke="#2b2150" stroke-width="1.6"/>
+    <ellipse cx="50" cy="68" rx="16" ry="11" fill="#7cb342"/>
+    <circle cx="74" cy="58" r="8" fill="#8d6e63" stroke="#2b2150" stroke-width="1.3"/>
+    <circle cx="76" cy="56" r="1.6" fill="#2b2150"/>
+    <ellipse cx="30" cy="82" rx="7" ry="4" fill="#6d4c41"/>
+    <ellipse cx="62" cy="84" rx="7" ry="4" fill="#6d4c41"/>
+  `,
+  bow: () => `
+    <path d="M28 28 Q18 62 28 98" fill="none" stroke="#6d4c41" stroke-width="4"/>
+    <path d="M28 28 L28 98" stroke="#efebe9" stroke-width="1.6"/>
+    <path d="M28 62 H78" stroke="#5d4037" stroke-width="3"/>
+    <path d="M78 62 L70 56 L70 68 Z" fill="#90a4ae" stroke="#2b2150"/>
   `,
   horse: () => `
     <ellipse cx="48" cy="74" rx="26" ry="16" fill="#6d4c41" stroke="#2b2150" stroke-width="1.6"/>

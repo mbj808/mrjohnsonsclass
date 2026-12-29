@@ -1,6 +1,7 @@
 /**
- * Esperanza Rising board. Isabel is eight; the camp babies are Lupe and Pepe.
- * Papa's ranch is El Rancho de las Rosas.
+ * Esperanza Rising character board for 5th grade.
+ * Mama is Ramona Ortega. Pepe and Lupe are Juan and Josefina's twins.
+ * Isabel is eight. Miguel and Marta are sixteen.
  */
 import { drawBookCard } from "./book-art.js";
 
@@ -8,65 +9,39 @@ function c(id, name, art, traits) {
   return { id, name, art, traits };
 }
 
-const T = (person, animal, object, place, extra = {}) => ({
-  person,
-  animal,
-  object,
-  place,
-  food: false,
-  dangerous: false,
-  big: false,
-  metal: false,
-  fly: false,
-  water: false,
-  holdable: object,
-  alive: person || animal,
-  mexico: false,
-  camp: false,
-  ...extra,
-});
-
 export const esperanzaBoard = {
   id: "esperanza",
   codePrefix: "E",
   title: "Esperanza Rising",
-  blurb: "Family, the ranch, the camp, and keepsakes from the novel.",
-  boardSize: 24,
+  blurb: "Family, ranch workers, and camp friends. 17 cards.",
+  boardSize: 17,
   questionIdeas: [
-    "Is it a person? An animal? A thing you can hold? A place?",
-    "Can you eat it?",
-    "Is it from Mexico, or from the California camp?",
-    "Is it bigger than a kid?",
-    "Does it move, like a train or a bus?",
-    "Is it alive?",
-    "Is it dangerous, like the dust storm or the fire?",
-    "Is it a plant or fruit?",
+    "Is it a kid or a grown-up?",
+    "Are they part of Esperanza's family?",
+    "Do they work in the fields or camp?",
+    "Do they have long hair, a bun, or gray hair?",
+    "Are they wearing a hat?",
+    "Were they rich in Mexico?",
+    "Did they stay in Mexico, or go to the California camp?",
   ],
   pool: [
-    c("esperanza", "Esperanza", "esperanza", T(true, false, false, false, { mexico: true })),
-    c("mama", "Mama", "mama", T(true, false, false, false, { mexico: true })),
-    c("papa", "Papa", "papa", T(true, false, false, false, { mexico: true })),
-    c("abuelita", "Abuelita", "abuelita", T(true, false, false, false, { mexico: true })),
-    c("miguel", "Miguel", "miguel", T(true, false, false, false, { mexico: true, camp: true })),
-    c("isabel", "Isabel", "isabel", T(true, false, false, false, { camp: true })),
-    c("hortensia", "Hortensia", "hortensia", T(true, false, false, false, { mexico: true, camp: true })),
-    c("alfonso", "Alfonso", "alfonso", T(true, false, false, false, { mexico: true, camp: true })),
-    c("marta", "Marta", "marta", T(true, false, false, false, { camp: true })),
-    c("luis", "Tío Luis", "luis", T(true, false, false, false, { mexico: true, dangerous: true })),
-    c("lupe", "Baby Lupe", "baby", T(true, false, false, false, { camp: true })),
-    c("ranch", "Las Rosas Ranch", "ranch", T(false, false, false, true, { mexico: true, big: true })),
-    c("roses", "Rose Garden", "roses", T(false, false, false, true, { mexico: true })),
-    c("doll", "Porcelain Doll", "doll", T(false, false, true, false, { mexico: true })),
-    c("blanket", "Crochet Blanket", "blanket", T(false, false, true, false)),
-    c("train", "Train", "train", T(false, false, true, false, { big: true, metal: true, holdable: false })),
-    c("grapes", "Grapes", "grapes", T(false, false, true, false, { food: true, mexico: true })),
-    c("potatoes", "Potato Eyes", "potatoes", T(false, false, true, false, { food: true, camp: true })),
-    c("shed", "Packing Shed", "shed", T(false, false, false, true, { camp: true, big: true })),
-    c("papayas", "Papayas", "papayas", T(false, false, true, false, { food: true, mexico: true })),
-    c("bus", "Bus", "bus", T(false, false, true, false, { big: true, metal: true, holdable: false })),
-    c("cabin", "Camp Cabin", "cabin", T(false, false, false, true, { camp: true, big: true })),
-    c("dust", "Dust Storm", "dust", T(false, false, false, true, { camp: true, dangerous: true, big: true })),
-    c("horse", "Ranch Horse", "horse", T(false, true, false, false, { mexico: true, big: true })),
+    c("esperanza", "Esperanza", "esperanza", { kid: true, family: true, field: true, hair: "long", hat: false, rich: true, mexico: true, camp: true }),
+    c("mama", "Mama", "mama", { kid: false, family: true, field: true, hair: "bun", hat: false, rich: true, mexico: true, camp: true }),
+    c("papa", "Papa", "papa", { kid: false, family: true, field: false, hair: "short", hat: true, rich: true, mexico: true, camp: false }),
+    c("abuelita", "Abuelita", "abuelita", { kid: false, family: true, field: false, hair: "gray", hat: false, rich: true, mexico: true, camp: false }),
+    c("miguel", "Miguel", "miguel", { kid: true, family: false, field: true, hair: "short", hat: false, rich: false, mexico: true, camp: true }),
+    c("alfonso", "Alfonso", "alfonso", { kid: false, family: false, field: true, hair: "short", hat: false, rich: false, mexico: true, camp: true }),
+    c("hortensia", "Hortensia", "hortensia", { kid: false, family: false, field: true, hair: "bun", hat: false, rich: false, mexico: true, camp: true }),
+    c("luis", "Tío Luis", "luis", { kid: false, family: true, field: false, hair: "short", hat: false, rich: true, mexico: true, camp: false }),
+    c("marco", "Tío Marco", "marco", { kid: false, family: true, field: false, hair: "short", hat: true, rich: true, mexico: true, camp: false }),
+    c("marta", "Marta", "marta", { kid: true, family: false, field: true, hair: "long", hat: false, rich: false, mexico: true, camp: true }),
+    c("isabel", "Isabel", "isabel", { kid: true, family: false, field: false, hair: "long", hat: false, rich: false, mexico: true, camp: true }),
+    c("josefina", "Josefina", "josefina", { kid: false, family: false, field: true, hair: "bun", hat: false, rich: false, mexico: true, camp: true }),
+    c("juan", "Juan", "juan", { kid: false, family: false, field: true, hair: "short", hat: false, rich: false, mexico: true, camp: true }),
+    c("irene", "Irene", "irene", { kid: false, family: false, field: true, hair: "gray", hat: false, rich: false, mexico: true, camp: true }),
+    c("melina", "Melina", "melina", { kid: false, family: false, field: true, hair: "long", hat: false, rich: false, mexico: true, camp: true }),
+    c("pepe", "Pepe", "pepe", { kid: true, family: false, field: false, hair: "short", hat: false, rich: false, mexico: true, camp: true }),
+    c("lupe", "Lupe", "lupe", { kid: true, family: false, field: false, hair: "short", hat: false, rich: false, mexico: true, camp: true }),
   ],
   drawCard(character) {
     return drawBookCard(character);
