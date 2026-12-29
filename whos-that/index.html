@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#845ef7" />
+    <meta name="description" content="Who's That? is a two-player mystery card game for kids. Share a short code and play on two devices." />
+    <title>Who's That?</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./css/styles.css" />
+  </head>
+  <body>
+    <div class="sky" aria-hidden="true"></div>
+    <canvas id="confetti" aria-hidden="true"></canvas>
+    <div class="wrap">
+      <div class="topbar">
+        <a class="home-link" href="../">Mr. Johnson's Class</a>
+        <button type="button" class="text-btn" id="howto-open">How to play</button>
+      </div>
+
+      <header class="hero">
+        <p class="eyebrow">Two devices, one secret</p>
+        <h1>Who's That?</h1>
+        <p class="tagline">Pick a secret character. Ask yes-or-no questions. Flip cards down!</p>
+      </header>
+
+      <section id="screen-home" class="card">
+        <div class="btn-col">
+          <button type="button" class="big primary" id="btn-new">New Game</button>
+          <button type="button" class="big skybtn" id="btn-join">Join with a Code</button>
+          <button type="button" class="big ghost" id="btn-how">How to Play</button>
+        </div>
+      </section>
+
+      <section id="screen-boards" class="card" hidden>
+        <h2>Pick a board</h2>
+        <p class="hint">The board is baked into the game code, so both devices match.</p>
+        <div id="board-list" class="board-pick"></div>
+        <div class="btn-row" style="margin-top:14px">
+          <button type="button" class="big ghost" id="boards-back">Back</button>
+          <button type="button" class="big primary" id="boards-go">Make a Code</button>
+        </div>
+      </section>
+
+      <section id="screen-code" class="card" hidden>
+        <h2>Your game code</h2>
+        <p class="hint">Tell the other player this code. They tap Join and type it in.</p>
+        <p class="code-xl" id="code-display">M-ZAP4</p>
+        <p class="banner" id="code-board-label">Board: Monsters &amp; Aliens</p>
+        <div class="btn-row" style="margin-top:14px">
+          <button type="button" class="big primary" id="code-continue">I've shared it</button>
+        </div>
+      </section>
+
+      <section id="screen-join" class="card" hidden>
+        <h2>Join a game</h2>
+        <p class="hint">Type the code from the other player's screen. The first letter picks the board: M, W, H, or E.</p>
+        <label class="sr-only" for="join-input" hidden>Game code</label>
+        <input class="join-input" id="join-input" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="M-ZAP4" />
+        <p class="banner" id="join-error" hidden></p>
+        <div class="btn-row" style="margin-top:14px">
+          <button type="button" class="big ghost" id="join-back">Back</button>
+          <button type="button" class="big primary" id="join-go">Join</button>
+        </div>
+      </section>
+
+      <section id="screen-pick" class="card" hidden>
+        <h2>Pick your secret</h2>
+        <p class="hint">Tap a card, or get a surprise. Don't let the other player see!</p>
+        <div class="btn-row">
+          <button type="button" class="big grape" id="btn-surprise">Surprise me</button>
+        </div>
+        <div id="pick-grid" class="grid pick-grid" style="margin-top:12px"></div>
+      </section>
+
+      <section id="screen-play" hidden>
+        <div class="card play-head">
+          <div>
+            <div class="chip" id="play-code">Code</div>
+            <div class="chip" id="play-board">Board</div>
+          </div>
+          <div class="chip" id="play-left">24 still up</div>
+        </div>
+
+        <div class="card mystery" id="mystery-panel">
+          <div class="mystery-art" id="mystery-art"></div>
+          <div>
+            <strong>Your secret</strong>
+            <div id="mystery-name">???</div>
+            <div class="muted" id="mystery-hint">Keep this hidden from the other player.</div>
+          </div>
+          <button type="button" class="big ghost hide-btn" id="mystery-toggle">Hide</button>
+        </div>
+
+        <div class="toolbar">
+          <button type="button" class="big coral" id="btn-guess">Make a guess</button>
+          <button type="button" class="big ghost" id="btn-ideas">Question ideas</button>
+          <button type="button" class="big ghost" id="btn-reset-flips">Flip all up</button>
+        </div>
+        <p class="banner" id="guess-banner" hidden>Guess mode: tap the card you think is their secret.</p>
+        <div id="play-grid" class="grid"></div>
+        <div class="btn-row" style="margin-top:14px">
+          <button type="button" class="big mint" id="btn-again">Play again</button>
+        </div>
+      </section>
+
+      <footer class="foot">
+        <p>Ask questions out loud. No internet needed after the page loads.</p>
+      </footer>
+    </div>
+
+    <div class="overlay" id="howto" hidden>
+      <div class="dialog" role="dialog" aria-labelledby="howto-title">
+        <h2 id="howto-title">How to play</h2>
+        <ol class="how-list" style="text-align:left">
+          <li>One player taps <strong>New Game</strong>, picks a board, and shares the code.</li>
+          <li>The other player taps <strong>Join</strong> and types the same code. Both screens show the same cards.</li>
+          <li>Each player secretly picks a character, or taps Surprise me.</li>
+          <li>Take turns asking yes-or-no questions out loud.</li>
+          <li>Tap cards to flip them down when they cannot be the secret.</li>
+          <li>When you think you know, tap <strong>Make a guess</strong> and ask your opponent if you got it.</li>
+        </ol>
+        <button type="button" class="big primary" id="howto-close">Got it!</button>
+      </div>
+    </div>
+
+    <div class="overlay" id="ideas" hidden>
+      <div class="dialog" role="dialog" aria-labelledby="ideas-title">
+        <h2 id="ideas-title">Question ideas</h2>
+        <ul class="how-list" id="ideas-list" style="text-align:left"></ul>
+        <button type="button" class="big primary" id="ideas-close">Close</button>
+      </div>
+    </div>
+
+    <div class="overlay" id="guess-ask" hidden>
+      <div class="dialog" role="dialog" aria-labelledby="guess-title">
+        <h2 id="guess-title">Ask your opponent</h2>
+        <p>Is it <strong id="guess-name">???</strong>?</p>
+        <div class="guess-face" id="guess-face"></div>
+        <div class="btn-col">
+          <button type="button" class="big mint" id="guess-yes">I won!</button>
+          <button type="button" class="big ghost" id="guess-no">Not it</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="overlay" id="win" hidden>
+      <div class="dialog" role="dialog" aria-labelledby="win-title">
+        <h2 id="win-title">You got it!</h2>
+        <p>Great guessing. Want a new code?</p>
+        <div class="btn-col">
+          <button type="button" class="big primary" id="win-again">Play again</button>
+          <button type="button" class="big ghost" id="win-home">Back to start</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./js/app.js"></script>
+  </body>
+</html>
