@@ -59,7 +59,7 @@ export function createEffectChain(context, effectId) {
     band.frequency.value = 1400;
     band.Q.value = 0.8;
     const makeup = context.createGain();
-    makeup.gain.value = 1.35;
+    makeup.gain.value = 0.85;
 
     input.connect(ring);
     ring.connect(shaper);
@@ -127,10 +127,10 @@ export function createEffectChain(context, effectId) {
     low.frequency.value = 2400;
     low.Q.value = 0.8;
     const shaper = context.createWaveShaper();
-    shaper.curve = distortionCurve(42);
+    shaper.curve = distortionCurve(16);
     shaper.oversample = "4x";
     const crunch = context.createGain();
-    crunch.gain.value = 1.15;
+    crunch.gain.value = 0.72;
 
     const staticGain = context.createGain();
     staticGain.gain.value = 0.035;
@@ -234,8 +234,7 @@ export function createEffectChain(context, effectId) {
     };
   }
 
-  input.connect(output);
-  return finish(output);
+  return finish(input);
 }
 
 function distortionCurve(amount) {
