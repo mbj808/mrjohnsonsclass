@@ -1,6 +1,5 @@
 /**
- * Hatchet board for 5th grade. People are few, so the board mixes
- * Brian's world with the lake animals and survival objects.
+ * Hatchet board: full 24 cards mixing people, animals, objects, and places.
  */
 import { drawBookCard } from "./book-art.js";
 
@@ -12,6 +11,7 @@ const T = (kind, extra = {}) => ({
   person: kind === "person",
   animal: kind === "animal",
   object: kind === "object",
+  place: kind === "place",
   fur: false,
   feathers: false,
   fly: false,
@@ -27,10 +27,10 @@ export const hatchetBoard = {
   id: "hatchet",
   codePrefix: "H",
   title: "Hatchet",
-  blurb: "Brian, Jim, Terry, lake animals, and survival gear. 20 cards.",
-  boardSize: 20,
+  blurb: "Brian, lake animals, and survival gear. 24 cards.",
+  boardSize: 24,
   questionIdeas: [
-    "Is it a person, an animal, or an object?",
+    "Is it a person, an animal, an object, or a place?",
     "Is it a kid?",
     "Does it have fur? Feathers?",
     "Can it fly?",
@@ -56,10 +56,14 @@ export const hatchetBoard = {
     c("fish", "Fish", "fish", T("animal", { inLake: true })),
     c("mosquitoes", "Mosquitoes", "mosquitoes", T("animal", { fly: true, biteOrSting: true })),
     c("beaver", "Beaver", "beaver", T("animal", { fur: true, inLake: true })),
+    c("eggs", "Turtle Eggs", "eggs", T("object")),
     c("hatchet", "Hatchet", "hatchet", T("object")),
     c("plane", "Plane", "plane", T("object", { fly: true, inLake: true })),
     c("pack", "Survival Pack", "pack", T("object")),
-    c("shelter", "Shelter", "shelter", T("object", { madeByBrian: true })),
+    c("rifle", "Rifle", "rifle", T("object")),
+    c("windbreaker", "Windbreaker", "windbreaker", T("object")),
+    c("shelter", "Shelter", "shelter", T("place", { madeByBrian: true })),
+    c("transmitter", "Transmitter", "transmitter", T("object")),
   ],
   drawCard(character) {
     return drawBookCard(character);
