@@ -4,6 +4,7 @@ import { SOUNDS, playSound } from "./sounds.js";
 import { BEATS, BeatPlayer } from "./beats.js";
 import { Visualizer } from "./visualizer.js";
 import { downloadBlob, encodeWav } from "./wav.js";
+import { createParrot } from "./parrot.js";
 
 const HIGH_SCORE_KEY = "mic-madness-yell-highscore";
 const MAX_CLIP_MS = 60000;
@@ -31,6 +32,7 @@ const state = {
   beatPlayer: null,
   studioMix: null,
   visualizer: null,
+  parrot: null,
 };
 
 const els = {};
@@ -543,6 +545,7 @@ function switchTab(tabId) {
     panel.hidden = panel.id !== `panel-${tabId}`;
   });
   if (tabId === "loud") state.visualizer.resize();
+  if (tabId !== "parrot") state.parrot?.stop();
 }
 
 function bind() {
@@ -586,6 +589,23 @@ function bind() {
   setMonitor(false);
   setMicUi(false);
   els.yellHigh.textContent = String(state.yellHigh);
+
+  state.parrot = createParrot({
+    accentGrid: $("accent-grid"),
+    pirateToggle: $("pirate-toggle"),
+    talkButton: $("parrot-talk"),
+    stopTalkButton: $("parrot-stop"),
+    speakButton: $("parrot-speak"),
+    replayButton: $("parrot-replay"),
+    textBox: $("parrot-text"),
+    pitchInput: $("parrot-pitch"),
+    rateInput: $("parrot-rate"),
+    pitchValue: $("parrot-pitch-value"),
+    rateValue: $("parrot-rate-value"),
+    statusEl: $("parrot-status"),
+    supportEl: $("parrot-support"),
+  });
+  state.parrot.bind();
 
   els.micStart.addEventListener("click", startMic);
   els.micStop.addEventListener("click", stopMic);

@@ -185,6 +185,7 @@ button {
 .effect-btn,
 .sound-btn,
 .beat-btn,
+.accent-btn,
 .clip-actions button,
 .chip {
   min-height: 56px;
@@ -252,7 +253,7 @@ button {
 
 .tabs {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   gap: 8px;
   margin-top: 16px;
 }
@@ -269,7 +270,8 @@ button {
 
 .effect-row,
 .sound-grid,
-.beat-grid {
+.beat-grid,
+.accent-grid {
   display: grid;
   gap: 10px;
 }
@@ -279,7 +281,8 @@ button {
 }
 
 .effect-btn,
-.beat-btn {
+.beat-btn,
+.accent-btn {
   background: #fff4cc;
   display: grid;
   justify-items: center;
@@ -289,8 +292,45 @@ button {
 
 .effect-btn[aria-pressed="true"],
 .beat-btn[aria-pressed="true"],
+.accent-btn[aria-pressed="true"],
 .chip.is-on {
   background: #ffd43b;
+}
+
+.accent-grid {
+  grid-template-columns: repeat(3, 1fr);
+  margin: 8px 0 12px;
+}
+
+.accent-grid .empty {
+  grid-column: 1 / -1;
+}
+
+.pirate-toggle {
+  width: 100%;
+  margin-top: 4px;
+}
+
+.parrot-sliders {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 12px 0;
+}
+
+.parrot-sliders input[type="range"] {
+  width: 100%;
+}
+
+textarea {
+  min-height: 88px;
+  border: 3px solid var(--line);
+  border-radius: 16px;
+  padding: 10px 12px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  resize: vertical;
 }
 
 .emoji {
@@ -406,7 +446,7 @@ canvas {
 
 @media (max-width: 640px) {
   .tabs {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .tab {
@@ -414,7 +454,9 @@ canvas {
     min-height: 52px;
   }
 
-  .effect-row {
+  .effect-row,
+  .accent-grid,
+  .parrot-sliders {
     grid-template-columns: repeat(2, 1fr);
   }
 

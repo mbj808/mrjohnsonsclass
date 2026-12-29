@@ -55,6 +55,7 @@
       <button type="button" class="tab" data-tab="sounds" aria-selected="false">Sounds</button>
       <button type="button" class="tab" data-tab="loud" aria-selected="false">Yell!</button>
       <button type="button" class="tab" data-tab="studio" aria-selected="false">Studio</button>
+      <button type="button" class="tab" data-tab="parrot" aria-selected="false">Parrot</button>
     </nav>
 
     <main>
@@ -129,6 +130,40 @@
         </div>
         <p class="hint">Studio uses the voice you picked on the Voice tab. Wear headphones if Hear Myself is on.</p>
         <div id="studio-list" class="clip-list"></div>
+      </section>
+
+      <section id="panel-parrot" class="panel card" hidden>
+        <h2>Accent Parrot</h2>
+        <p>Talk or type, then the parrot says it back in a voice from this device. This is not live accent conversion.</p>
+        <p id="parrot-support" class="notice" hidden></p>
+        <div class="btn-row">
+          <button type="button" id="parrot-talk" class="big primary">Talk to the Parrot</button>
+          <button type="button" id="parrot-stop" class="big ghost" hidden>Stop Listening</button>
+        </div>
+        <label class="field">
+          Or type words
+          <textarea id="parrot-text" rows="3" maxlength="280" placeholder="Type something for the parrot to say"></textarea>
+        </label>
+        <h3>Pick an accent</h3>
+        <p class="hint">Only accents this device actually has are shown.</p>
+        <div id="accent-grid" class="accent-grid"></div>
+        <button type="button" id="pirate-toggle" class="chip pirate-toggle" aria-pressed="false">Pirate word-swap (not an accent)</button>
+        <p class="hint">Pirate mode swaps silly words. It does not change the accent.</p>
+        <div class="parrot-sliders">
+          <label class="field compact">
+            Pitch <strong id="parrot-pitch-value">1.0</strong>
+            <input id="parrot-pitch" type="range" min="0.5" max="1.8" step="0.1" value="1" />
+          </label>
+          <label class="field compact">
+            Speed <strong id="parrot-rate-value">1.0</strong>
+            <input id="parrot-rate" type="range" min="0.6" max="1.6" step="0.1" value="1" />
+          </label>
+        </div>
+        <div class="btn-row">
+          <button type="button" id="parrot-speak" class="big primary">Say It</button>
+          <button type="button" id="parrot-replay" class="big ghost">Replay</button>
+        </div>
+        <p id="parrot-status" class="banner" hidden></p>
       </section>
     </main>
 
