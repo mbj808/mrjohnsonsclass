@@ -47,9 +47,8 @@ const O = (extra) => ({
 
 export const esperanzaBoard = {
   id: "esperanza",
-  codePrefix: "E",
   title: "Esperanza Rising",
-  blurb: "People, the ranch, the camp, and keepsakes. 24 cards.",
+  blurb: "People, the ranch, the camp, and keepsakes.",
   boardSize: 24,
   questionIdeas: [
     "Is it a person, an object, or a place?",

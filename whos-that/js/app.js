@@ -1,20 +1,17 @@
-import { BOARDS, DEFAULT_BOARD_ID, getBoard, parseGameCode } from "./boards/index.js";
-import { formatCode, hashString, makeGameCode, mulberry32, normalizeCode, shuffle } from "./rng.js";
+import { BOARDS, DEFAULT_BOARD_ID, getBoard } from "./boards/index.js";
+import { shuffle } from "./rng.js";
 
-const STORE_KEY = "whos-that-game-v1";
+const STORE_KEY = "whos-that-game-v2";
 
 const screens = {
   home: document.getElementById("screen-home"),
   boards: document.getElementById("screen-boards"),
-  code: document.getElementById("screen-code"),
-  join: document.getElementById("screen-join"),
   pick: document.getElementById("screen-pick"),
   play: document.getElementById("screen-play"),
 };
 
 const state = {
   boardId: DEFAULT_BOARD_ID,
-  code: "",
   cards: [],
   mysteryId: null,
   flipped: {},
@@ -44,7 +41,7 @@ function load() {
     const raw = localStorage.getItem(STORE_KEY);
     if (!raw) return false;
     const data = JSON.parse(raw);
-    if (!data || !data.code || !data.mysteryId) return false;
+    if (!data || !data.boardId || !data.mysteryId || !Array.isArray(data.cards)) return false;
     Object.assign(state, data);
     return true;
   } catch (e) {
@@ -52,48 +49,13 @@ function load() {
   }
 }
 
-function traitCount(cards, key, value) {
-  return cards.filter((c) => c.traits[key] === value).length;
+function fixedCards(board) {
+  return board.pool.slice(0, board.boardSize);
 }
 
-function balancedPick(pool, size, rand, board) {
-  if (pool.length <= size) return shuffle(pool, rand);
-  const shuffled = shuffle(pool, rand);
-  const picked = [];
-  const leftover = [];
-  for (const card of shuffled) {
-    if (picked.length >= size) {
-      leftover.push(card);
-      continue;
-    }
-    const trial = picked.concat(card);
-    if (board.id === "monsters" && picked.length >= 8) {
-      const colors = {};
-      trial.forEach((c) => {
-        colors[c.traits.color] = (colors[c.traits.color] || 0) + 1;
-      });
-      const maxColor = Math.max(...Object.values(colors));
-      if (maxColor > 6 && leftover.length + (shuffled.length - picked.length - leftover.length) > size - picked.length) {
-        leftover.push(card);
-        continue;
-      }
-    }
-    picked.push(card);
-  }
-  while (picked.length < size && leftover.length) picked.push(leftover.shift());
-  return shuffle(picked, rand);
-}
-
-function buildCards(code, board) {
-  const rand = mulberry32(hashString(code + "|" + board.id));
-  const chosen = balancedPick(board.pool, board.boardSize, rand, board);
-  return shuffle(chosen, rand);
-}
-
-function startWithCode(code, board) {
-  state.code = code;
+function startBoard(board) {
   state.boardId = board.id;
-  state.cards = buildCards(code, board);
+  state.cards = shuffle(fixedCards(board));
   state.mysteryId = null;
   state.flipped = {};
   state.mysteryHidden = false;
@@ -117,10 +79,7 @@ function renderBoardList() {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "board-option" + (board.id === state.boardId ? " is-on" : "");
-    const countLabel = board.pool.length > board.boardSize
-      ? `${board.boardSize} cards from ${board.pool.length}`
-      : `${board.boardSize} cards`;
-    btn.innerHTML = `<strong>${board.title}</strong><span>${board.blurb}</span><em>${countLabel}</em>`;
+    btn.innerHTML = `<strong>${board.title}</strong><span>${board.blurb}</span><em>${board.boardSize} cards</em>`;
     btn.addEventListener("click", () => {
       state.boardId = board.id;
       renderBoardList();
@@ -156,7 +115,6 @@ function chooseMystery(id) {
 
 function renderPlay() {
   const board = currentBoard();
-  $("play-code").textContent = formatCode(state.code);
   $("play-board").textContent = board.title;
   const up = state.cards.filter((c) => !state.flipped[c.id]).length;
   $("play-left").textContent = up + " still up";
@@ -237,19 +195,23 @@ function burstConfetti() {
   tick();
 }
 
-function newGameFromBoard(board) {
-  const rand = mulberry32((Math.random() * 1e9) >>> 0);
-  const code = makeGameCode(board.codePrefix, rand);
-  startWithCode(code, board);
-  $("code-display").textContent = formatCode(code);
-  $("code-board-label").textContent = "Board: " + board.title;
-  showScreen("code");
+function beginBoard(board) {
+  startBoard(board);
+  renderPick();
+  showScreen("pick");
 }
 
 function playAgain() {
   $("win").hidden = true;
   $("guess-ask").hidden = true;
-  newGameFromBoard(currentBoard());
+  beginBoard(currentBoard());
+}
+
+function changeBoard() {
+  $("win").hidden = true;
+  $("guess-ask").hidden = true;
+  renderBoardList();
+  showScreen("boards");
 }
 
 function goHome() {
@@ -272,12 +234,6 @@ $("btn-new").addEventListener("click", () => {
   renderBoardList();
   showScreen("boards");
 });
-$("btn-join").addEventListener("click", () => {
-  $("join-error").hidden = true;
-  $("join-input").value = "";
-  showScreen("join");
-  $("join-input").focus();
-});
 $("btn-how").addEventListener("click", () => {
   $("howto").hidden = false;
 });
@@ -288,29 +244,7 @@ $("howto-close").addEventListener("click", () => {
   $("howto").hidden = true;
 });
 $("boards-back").addEventListener("click", () => showScreen("home"));
-$("boards-go").addEventListener("click", () => newGameFromBoard(currentBoard()));
-$("code-continue").addEventListener("click", () => {
-  renderPick();
-  showScreen("pick");
-});
-$("join-back").addEventListener("click", () => showScreen("home"));
-$("join-go").addEventListener("click", joinGame);
-$("join-input").addEventListener("keydown", (e) => {
-  if (e.key === "Enter") joinGame();
-});
-
-function joinGame() {
-  const parsed = parseGameCode($("join-input").value);
-  if (!parsed) {
-    $("join-error").hidden = false;
-    $("join-error").textContent = "Try a code like M-ZAP4, W-OWL7, H-FOX3, or E-SUN5. The first letter picks the board.";
-    return;
-  }
-  startWithCode(parsed.code, parsed.board);
-  renderPick();
-  showScreen("pick");
-}
-
+$("boards-go").addEventListener("click", () => beginBoard(currentBoard()));
 $("btn-surprise").addEventListener("click", () => {
   const card = state.cards[Math.floor(Math.random() * state.cards.length)];
   chooseMystery(card.id);
@@ -350,23 +284,12 @@ $("guess-no").addEventListener("click", () => {
   renderPlay();
 });
 $("btn-again").addEventListener("click", playAgain);
+$("btn-change").addEventListener("click", changeBoard);
 $("win-again").addEventListener("click", playAgain);
+$("win-change").addEventListener("click", changeBoard);
 $("win-home").addEventListener("click", goHome);
 
-const params = new URLSearchParams(location.search);
-const urlCode = params.get("code");
-if (urlCode) {
-  const parsed = parseGameCode(urlCode);
-  if (parsed) {
-    startWithCode(parsed.code, parsed.board);
-    renderPick();
-    showScreen("pick");
-  } else {
-    showScreen("home");
-  }
-} else if (load() && state.cards && state.cards.length && state.mysteryId) {
-  const board = currentBoard();
-  state.cards = buildCards(state.code, board);
+if (load() && state.mysteryId && cardById(state.mysteryId)) {
   renderPlay();
   showScreen("play");
 } else {
@@ -374,9 +297,6 @@ if (urlCode) {
 }
 
 window.WhosThatDebug = {
-  buildCards,
-  parseGameCode,
-  formatCode,
-  normalizeCode,
+  fixedCards,
   getState: () => state,
 };

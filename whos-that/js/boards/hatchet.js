@@ -25,9 +25,8 @@ const T = (kind, extra = {}) => ({
 
 export const hatchetBoard = {
   id: "hatchet",
-  codePrefix: "H",
   title: "Hatchet",
-  blurb: "Brian, lake animals, and survival gear. 24 cards.",
+  blurb: "Brian, lake animals, and survival gear.",
   boardSize: 24,
   questionIdeas: [
     "Is it a person, an animal, an object, or a place?",

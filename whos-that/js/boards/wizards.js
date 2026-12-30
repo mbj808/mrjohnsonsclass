@@ -20,7 +20,6 @@ function w(id, name, traits) {
 
 export const wizardsBoard = {
   id: "wizards",
-  codePrefix: "W",
   title: "Wizard School (Harry Potter)",
   blurb: "Cartoon classmates, teachers, ghosts, and a house-elf.",
   boardSize: 24,

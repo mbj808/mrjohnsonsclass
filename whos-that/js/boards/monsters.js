@@ -18,7 +18,6 @@ function m(id, name, traits) {
 
 export const monstersBoard = {
   id: "monsters",
-  codePrefix: "M",
   title: "Monsters & Aliens",
   blurb: "Silly monsters and aliens with colors, eyes, horns, and more.",
   boardSize: 24,
@@ -57,24 +56,8 @@ export const monstersBoard = {
     m("gizmo", "Gizmo", { color: "teal", eyes: 1, horns: false, antennae: true, tentacles: false, fangs: true, spots: false, stripes: true, hat: false, glasses: true, tongue: false, wings: false, fur: false, happy: false }),
     m("hooty", "Hooty", { color: "brown", eyes: 2, horns: false, antennae: false, tentacles: false, fangs: false, spots: true, stripes: false, hat: false, glasses: false, tongue: false, wings: true, fur: true, happy: true }),
     m("inkling", "Inkling", { color: "purple", eyes: 2, horns: false, antennae: false, tentacles: true, fangs: true, spots: false, stripes: false, hat: true, glasses: false, tongue: true, wings: false, fur: false, happy: false }),
-    m("jelly", "Jelly", { color: "blue", eyes: 3, horns: false, antennae: false, tentacles: true, fangs: false, spots: true, stripes: false, hat: false, glasses: false, tongue: false, wings: false, fur: false, happy: true }),
-    m("kip", "Kip", { color: "green", eyes: 1, horns: true, antennae: false, tentacles: false, fangs: false, spots: false, stripes: false, hat: false, glasses: false, tongue: true, wings: false, fur: true, happy: true }),
-    m("lurky", "Lurky", { color: "red", eyes: 2, horns: true, antennae: false, tentacles: false, fangs: true, spots: false, stripes: false, hat: false, glasses: true, tongue: false, wings: false, fur: false, happy: false }),
-    m("munch", "Munch", { color: "orange", eyes: 2, horns: false, antennae: false, tentacles: false, fangs: true, spots: true, stripes: false, hat: false, glasses: false, tongue: true, wings: false, fur: true, happy: true }),
-    m("niblet", "Niblet", { color: "yellow", eyes: 1, horns: false, antennae: true, tentacles: false, fangs: true, spots: false, stripes: false, hat: true, glasses: false, tongue: false, wings: false, fur: false, happy: false }),
-    m("ollie", "Ollie", { color: "blue", eyes: 2, horns: false, antennae: false, tentacles: false, fangs: false, spots: false, stripes: true, hat: false, glasses: false, tongue: false, wings: true, fur: false, happy: true }),
     m("puddle", "Puddle", { color: "teal", eyes: 2, horns: false, antennae: false, tentacles: true, fangs: false, spots: true, stripes: false, hat: false, glasses: true, tongue: false, wings: false, fur: false, happy: true }),
-    m("quirk", "Quirk", { color: "purple", eyes: 4, horns: false, antennae: true, tentacles: false, fangs: false, spots: false, stripes: true, hat: false, glasses: false, tongue: true, wings: false, fur: true, happy: false }),
-    m("rumble", "Rumble", { color: "red", eyes: 3, horns: true, antennae: false, tentacles: false, fangs: true, spots: true, stripes: false, hat: true, glasses: false, tongue: false, wings: false, fur: true, happy: false }),
-    m("squish", "Squish", { color: "pink", eyes: 1, horns: false, antennae: false, tentacles: true, fangs: false, spots: false, stripes: false, hat: false, glasses: false, tongue: true, wings: false, fur: false, happy: true }),
     m("tumble", "Tumble", { color: "green", eyes: 2, horns: false, antennae: false, tentacles: false, fangs: false, spots: true, stripes: false, hat: true, glasses: true, tongue: false, wings: false, fur: true, happy: true }),
-    m("umi", "Umi", { color: "blue", eyes: 3, horns: false, antennae: true, tentacles: true, fangs: false, spots: false, stripes: true, hat: false, glasses: false, tongue: false, wings: false, fur: false, happy: false }),
-    m("vex", "Vex", { color: "purple", eyes: 2, horns: true, antennae: false, tentacles: false, fangs: true, spots: false, stripes: false, hat: false, glasses: false, tongue: false, wings: true, fur: false, happy: false }),
-    m("waffle", "Waffle", { color: "yellow", eyes: 2, horns: false, antennae: false, tentacles: false, fangs: false, spots: false, stripes: true, hat: true, glasses: false, tongue: true, wings: false, fur: false, happy: true }),
-    m("yarnball", "Yarnball", { color: "orange", eyes: 2, horns: false, antennae: false, tentacles: false, fangs: false, spots: false, stripes: false, hat: false, glasses: false, tongue: false, wings: false, fur: true, happy: true }),
-    m("zippy", "Zippy", { color: "teal", eyes: 4, horns: false, antennae: true, tentacles: false, fangs: true, spots: true, stripes: false, hat: false, glasses: false, tongue: false, wings: true, fur: false, happy: true }),
-    m("cosmo", "Cosmo", { color: "purple", eyes: 3, horns: false, antennae: true, tentacles: false, fangs: false, spots: true, stripes: false, hat: true, glasses: true, tongue: false, wings: true, fur: false, happy: true }),
-    m("sprocket", "Sprocket", { color: "green", eyes: 1, horns: true, antennae: true, tentacles: false, fangs: true, spots: false, stripes: true, hat: false, glasses: false, tongue: false, wings: false, fur: false, happy: false }),
   ],
   drawCard(character) {
     return drawMonster(character);
